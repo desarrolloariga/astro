@@ -401,7 +401,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Expediente, salario y documentos de cada colaborador',
         href: '/rrhh',
         icono: Users,
-        roles: ['admin', 'contabilidad', 'coordinador'],
+        roles: ['admin', 'contabilidad', 'coordinador', 'rrhh'],
         permiso: { modulo: 'rrhh', accion: 'ver' },
       },
       {
@@ -409,7 +409,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Solicitudes por autorizar, ausentes y saldos',
         href: '/rrhh/ausencias',
         icono: CalendarDays,
-        roles: ['admin', 'contabilidad', 'coordinador'],
+        roles: ['admin', 'contabilidad', 'coordinador', 'rrhh'],
         permiso: { modulo: 'rrhh', accion: 'ver' },
       },
       {
@@ -417,7 +417,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Planilla quincenal, boletas, partida y pago',
         href: '/rrhh/planillas',
         icono: Banknote,
-        roles: ['admin', 'contabilidad'],
+        roles: ['admin', 'contabilidad', 'rrhh'],
         permiso: { modulo: 'planilla', accion: 'ver' },
       },
       {
@@ -425,7 +425,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Finalización laboral, liquidación y finiquito',
         href: '/rrhh/finalizaciones',
         icono: UserMinus,
-        roles: ['admin', 'contabilidad'],
+        roles: ['admin', 'contabilidad', 'rrhh'],
         permiso: { modulo: 'rrhh', accion: 'finalizar' },
       },
       {
@@ -433,7 +433,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Departamentos, puestos, vacaciones y asuetos',
         href: '/rrhh/catalogos',
         icono: Network,
-        roles: ['admin', 'contabilidad'],
+        roles: ['admin', 'contabilidad', 'rrhh'],
         permiso: { modulo: 'rrhh', accion: 'editar' },
       },
       {
@@ -441,7 +441,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Solicitudes de contratación y su decisión',
         href: '/contrataciones',
         icono: UserPlus,
-        roles: ['admin', 'coordinador', 'supervisor'],
+        roles: ['admin', 'coordinador', 'supervisor', 'rrhh'],
         permiso: { modulo: 'contrataciones', accion: 'ver' },
       },
     ],
@@ -773,6 +773,7 @@ export const nombresRol: Record<Rol, string> = {
   contabilidad: 'Contabilidad',
   logistica: 'Logística',
   mayorista: 'Mayorista',
+  rrhh: 'Recursos humanos',
 }
 
 export function itemVisible(

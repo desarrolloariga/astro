@@ -13,6 +13,7 @@ export type Rol =
   | 'contabilidad'
   | 'logistica'
   | 'mayorista'
+  | 'rrhh'
 
 export type UsuarioActual = {
   id: number

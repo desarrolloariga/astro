@@ -21,7 +21,7 @@ export default async function RankingPage({
 }) {
   const supabase = await createClient()
   const [usuario, sp] = await Promise.all([obtenerUsuarioActual(), searchParams])
-  if (['produccion', 'contabilidad', 'logistica'].includes(usuario.rol)) redirect('/inicio')
+  if (['produccion', 'contabilidad', 'logistica', 'rrhh'].includes(usuario.rol)) redirect('/inicio')
 
   const periodo = Number(sp.periodo) || null
   const alcance = sp.alcance && ALCANCES.has(sp.alcance) ? sp.alcance : 'red'
