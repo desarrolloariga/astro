@@ -14,6 +14,7 @@ export type Rol =
   | 'logistica'
   | 'mayorista'
   | 'rrhh'
+  | 'mercadeo'
 
 export type UsuarioActual = {
   id: number

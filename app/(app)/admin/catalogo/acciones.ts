@@ -199,6 +199,7 @@ export async function guardarBloques(formData: FormData) {
         cta_texto: txt(formData, 'cta_texto'),
       }, seccion)
     } else if (bloque === 'entrega') {
+      if ((await obtenerUsuarioActual()).rol === 'mercadeo') volver('banners', 'error', 'La configuración de entrega la maneja operación')
       // Franjas: una por línea "Etiqueta | 8:00 | 12:00". Feriados: fechas YYYY-MM-DD separadas por coma o línea.
       const franjas = txt(formData, 'franjas')
         .split(/\r?\n/)

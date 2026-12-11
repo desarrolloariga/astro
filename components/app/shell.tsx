@@ -37,6 +37,7 @@ const PRIORIDAD_BARRA = [
   '/logistica',
   '/contabilidad/comprobantes',
   '/rrhh',
+  '/admin/catalogo',
   '/ventas',
   '/produccion',
   '/inventario',

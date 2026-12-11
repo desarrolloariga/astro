@@ -32,6 +32,7 @@ const nombresRol: Record<string, string> = {
   produccion: 'Producción',
   contabilidad: 'Contabilidad',
   rrhh: 'Recursos humanos',
+  mercadeo: 'Mercadeo',
 }
 
 export default async function AdminUsuariosPage({

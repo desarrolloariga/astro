@@ -102,7 +102,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Piezas disponibles en tiempo real en toda la red',
         href: '/catalogo',
         icono: Sparkles,
-        roles: ['admin', 'coordinador', 'supervisor', 'asesor', 'embajador', 'tienda', 'mayorista'],
+        roles: ['admin', 'coordinador', 'supervisor', 'asesor', 'embajador', 'tienda', 'mayorista', 'mercadeo'],
         permiso: { modulo: 'catalogo', accion: 'ver' },
       },
     ],
@@ -687,7 +687,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Banners, novedades, anuncios y bloques del catálogo',
         href: '/admin/catalogo',
         icono: LayoutTemplate,
-        roles: ['admin', 'coordinador'],
+        roles: ['admin', 'coordinador', 'mercadeo'],
         permiso: { modulo: 'catalogo', accion: 'configurar' },
       },
       {
@@ -774,6 +774,7 @@ export const nombresRol: Record<Rol, string> = {
   logistica: 'Logística',
   mayorista: 'Mayorista',
   rrhh: 'Recursos humanos',
+  mercadeo: 'Mercadeo',
 }
 
 export function itemVisible(

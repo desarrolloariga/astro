@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { tienePermiso } from '@/lib/permisos'
 import { cn } from '@/lib/utils'
 import { BotonConfirmar } from '@/components/app/boton-confirmar'
+import { CampoImagenCatalogo, type GuiaImagen } from '@/components/catalogo-config/campo-imagen'
+import { obtenerUsuarioActual } from '@/lib/usuario'
 import {
   AUDIENCIAS,
   CTA_TIPOS,
@@ -18,7 +20,7 @@ import {
   leerPromos,
 } from '@/lib/catalogo-web/config'
 import { leerConfigEntrega } from '@/lib/entrega'
-import { eliminarContenido, guardarBloques, guardarContenido, guardarEstiloCategoria } from './acciones'
+import { eliminarContenido, guardarBloques, guardarContenido } from './acciones'
 
 export const metadata = { title: 'Configuración del catálogo — ASTRO' }
 
@@ -34,7 +36,6 @@ const PESTANAS = [
   { id: 'novedades', titulo: 'Novedades', detalle: 'Popup y campana de novedades' },
   { id: 'anuncios', titulo: 'Barra de anuncios', detalle: 'Mensajes que rotan arriba' },
   { id: 'bloques', titulo: 'Bloques del inicio', detalle: 'Promos, beneficios, ofertas, link y pie' },
-  { id: 'categorias', titulo: 'Categorías', detalle: 'Imagen y color de cada tarjeta' },
   { id: 'entrega', titulo: 'Entrega', detalle: 'Hora de corte, CEDI, franjas y días' },
 ] as const
 type Pestana = (typeof PESTANAS)[number]['id']
@@ -93,32 +94,36 @@ function CamposVigencia({ fila }: { fila?: Fila }) {
   )
 }
 
-function CampoImagen({ nombre = 'imagen', actual, recomendado }: { nombre?: string; actual: string | null; recomendado: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold text-foreground">Imagen ({recomendado})</span>
-      <div className="flex flex-wrap items-center gap-3">
-        {actual && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={actual} alt="" className="h-16 w-28 rounded-md border border-border object-cover" />
-        )}
-        <input
-          name={nombre}
-          type="file"
-          accept="image/*"
-          className="flex-1 rounded-lg border border-dashed border-input bg-background px-3 py-2 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary-foreground"
-        />
-        {actual && (
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-            <input type="checkbox" name={`${nombre}_quitar`} className="h-4 w-4" /> Quitar imagen
-          </label>
-        )}
-      </div>
-      <input type="hidden" name={`${nombre}_actual`} value={actual ?? ''} />
-      <span className="text-xs text-muted-foreground">Sin imagen se muestra un fondo decorativo con el color elegido. Máximo 5 MB.</span>
-    </div>
-  )
-}
+/**
+ * Medidas recomendadas según cómo se muestra cada imagen en el diseño actual del catálogo
+ * (components/catalogo-web y components/catalogo-movil). Una sola imagen sirve para
+ * computadora y celular, por eso se pide lo importante al centro.
+ */
+const GUIAS = {
+  banner: {
+    ancho: 1200,
+    alto: 960,
+    proporcion: '5:4',
+    donde: 'Carrusel principal del inicio, a la derecha del título y el botón',
+    consejo:
+      'Deja el producto al centro: en celular se recorta por los lados y el lado izquierdo queda bajo un degradado. No pongas textos en la imagen; el título y el botón los pone el catálogo.',
+  },
+  novedad: {
+    ancho: 1000,
+    alto: 1000,
+    proporcion: '1:1 (cuadrada)',
+    donde: 'Ventana de Novedades, mitad izquierda',
+    consejo:
+      'En celular se ve como una franja ancha arriba del texto y se recorta arriba y abajo: deja el producto en la franja central, sin textos.',
+  },
+  promo: {
+    ancho: 800,
+    alto: 800,
+    proporcion: '1:1 (cuadrada)',
+    donde: 'Tarjetas promocionales junto al carrusel',
+    consejo: 'Ocupa la mitad derecha de la tarjeta con un degradado a la izquierda: coloca el producto al centro o a la derecha, sin textos.',
+  },
+} satisfies Record<string, GuiaImagen>
 
 function CamposCta({ fila, categorias, prefijo = '' }: { fila?: Record<string, unknown>; categorias: string[]; prefijo?: string }) {
   return (
@@ -190,7 +195,7 @@ function FormularioPieza({ seccion, fila, categorias }: { seccion: 'banners' | '
         <textarea name="texto" rows={2} defaultValue={s(fila?.texto)} className={campo} />
       </label>
       <CamposCta fila={fila} categorias={categorias} />
-      <CampoImagen actual={s(fila?.imagen_url) || null} recomendado={banner ? 'recomendado 1600×560 px' : 'recomendado 900×900 px'} />
+      <CampoImagenCatalogo actual={s(fila?.imagen_url) || null} guia={banner ? GUIAS.banner : GUIAS.novedad} />
       <div className="flex flex-wrap gap-4">
         <label className={cn(etiqueta, 'flex-row items-center gap-2')}>
           <input name="color_fondo" type="color" defaultValue={s(fila?.color_fondo) || '#000000'} className="h-9 w-12 cursor-pointer rounded border border-input" />
@@ -392,7 +397,7 @@ function SeccionBloques({ config, categorias }: { config: Map<string, unknown>; 
                     </select>
                   </label>
                 </div>
-                <CampoImagen nombre={`p${i}_imagen`} actual={p?.imagen_url ?? null} recomendado="recomendado 600×420 px" />
+                <CampoImagenCatalogo nombre={`p${i}_imagen`} actual={p?.imagen_url ?? null} guia={GUIAS.promo} />
               </fieldset>
             )
           })}
@@ -586,49 +591,7 @@ function SeccionEntrega({ valor }: { valor: unknown }) {
   )
 }
 
-type CategoriaFila = { id: number; nombre: string; imagen_catalogo: string | null; color_catalogo: string | null }
-
-function SeccionCategorias({ categorias }: { categorias: CategoriaFila[] }) {
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {categorias.map((c) => (
-        <Tarjeta key={c.id}>
-          <form action={guardarEstiloCategoria} className="flex flex-col gap-3">
-            <input type="hidden" name="categoria_id" value={c.id} />
-            <div className="flex items-center gap-3">
-              <span
-                className="relative flex h-16 w-16 shrink-0 items-end overflow-hidden rounded-lg"
-                style={{ background: c.color_catalogo || '#FFF4E3' }}
-              >
-                {c.imagen_catalogo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.imagen_catalogo} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                )}
-              </span>
-              <div className="flex flex-col">
-                <span className="text-sm font-bold text-foreground">{c.nombre}</span>
-                <span className="text-xs text-muted-foreground">Sin imagen se usa la foto de una pieza de la categoría.</span>
-              </div>
-            </div>
-            <CampoImagen actual={c.imagen_catalogo} recomendado="recomendado 600×600 px" />
-            <div className="flex flex-wrap items-center gap-4">
-              <label className={cn(etiqueta, 'flex-row items-center gap-2')}>
-                <input name="color" type="color" defaultValue={c.color_catalogo || '#FFF4E3'} className="h-9 w-12 rounded border border-input" />
-                Color de fondo
-              </label>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <input name="sin_color" type="checkbox" defaultChecked={!c.color_catalogo} className="h-4 w-4" /> Color automático
-              </label>
-              <button type="submit" className={cn(botonPrimario, 'ml-auto')}>
-                Guardar
-              </button>
-            </div>
-          </form>
-        </Tarjeta>
-      ))}
-    </div>
-  )
-}
+type CategoriaFila = { nombre: string; orden: number }
 
 export default async function ConfiguracionCatalogoPage({
   searchParams,
@@ -636,8 +599,10 @@ export default async function ConfiguracionCatalogoPage({
   searchParams: Promise<{ tab?: string; ok?: string; error?: string }>
 }) {
   if (!(await tienePermiso('catalogo', 'configurar'))) redirect('/inicio')
-  const { tab, ok, error } = await searchParams
-  const pestana: Pestana = PESTANAS.some((p) => p.id === tab) ? (tab as Pestana) : 'banners'
+  const [{ tab, ok, error }, usuario] = await Promise.all([searchParams, obtenerUsuarioActual()])
+  // Entrega (hora de corte, CEDI, franjas) es operación, no mercadeo.
+  const pestanas = PESTANAS.filter((p) => p.id !== 'entrega' || usuario.rol !== 'mercadeo')
+  const pestana: Pestana = pestanas.some((p) => p.id === tab) ? (tab as Pestana) : 'banners'
   const supabase = await createClient()
 
   const orden = { ascending: true }
@@ -648,7 +613,7 @@ export default async function ConfiguracionCatalogoPage({
     supabase.from('catalogo_config').select('clave, valor'),
     supabase.rpc('fn_categorias_catalogo'),
   ])
-  const listaCategorias = ((categorias.data ?? []) as (CategoriaFila & { orden: number })[]).sort(
+  const listaCategorias = ((categorias.data ?? []) as CategoriaFila[]).sort(
     (a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'),
   )
   const nombresCategorias = listaCategorias.map((c) => c.nombre)
@@ -689,8 +654,8 @@ export default async function ConfiguracionCatalogoPage({
         </div>
       )}
 
-      <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Secciones">
-        {PESTANAS.map((p) => (
+      <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Secciones">
+        {pestanas.map((p) => (
           <Link
             key={p.id}
             href={`/admin/catalogo?tab=${p.id}`}
@@ -710,7 +675,6 @@ export default async function ConfiguracionCatalogoPage({
       {pestana === 'novedades' && <SeccionPiezas seccion="novedades" filas={(novedades.data ?? []) as Fila[]} categorias={nombresCategorias} />}
       {pestana === 'anuncios' && <SeccionAnuncios filas={(anuncios.data ?? []) as Fila[]} />}
       {pestana === 'bloques' && <SeccionBloques config={mapaConfig} categorias={nombresCategorias} />}
-      {pestana === 'categorias' && <SeccionCategorias categorias={listaCategorias} />}
       {pestana === 'entrega' && <SeccionEntrega valor={mapaConfig.get('entrega')} />}
     </main>
   )

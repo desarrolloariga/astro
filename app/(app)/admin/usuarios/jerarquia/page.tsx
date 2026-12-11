@@ -22,6 +22,7 @@ const nombresRol: Record<string, string> = {
   produccion: 'Producción',
   contabilidad: 'Contabilidad',
   rrhh: 'Recursos humanos',
+  mercadeo: 'Mercadeo',
 }
 
 const clasesCampo =
