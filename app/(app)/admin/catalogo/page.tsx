@@ -20,6 +20,8 @@ import {
   leerPromos,
 } from '@/lib/catalogo-web/config'
 import { leerConfigEntrega } from '@/lib/entrega'
+import { leerProximamente } from '@/lib/catalogo-web/proximamente'
+import { TarjetaProximamente } from '@/components/catalogo-web/proximamente'
 import { eliminarContenido, guardarBloques, guardarContenido } from './acciones'
 
 export const metadata = { title: 'Configuración del catálogo — ASTRO' }
@@ -32,6 +34,7 @@ const botonPrimario =
 const botonPeligro = 'rounded-lg px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10'
 
 const PESTANAS = [
+  { id: 'proximamente', titulo: 'Próximamente', detalle: 'Aviso que bloquea el catálogo' },
   { id: 'banners', titulo: 'Banners', detalle: 'Carrusel principal del inicio' },
   { id: 'novedades', titulo: 'Novedades', detalle: 'Popup y campana de novedades' },
   { id: 'anuncios', titulo: 'Barra de anuncios', detalle: 'Mensajes que rotan arriba' },
@@ -591,6 +594,52 @@ function SeccionEntrega({ valor }: { valor: unknown }) {
   )
 }
 
+function SeccionProximamente({ valor }: { valor: unknown }) {
+  const c = leerProximamente(valor)
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <Tarjeta titulo="Aviso «Próximamente»">
+        <form action={guardarBloques} className="flex flex-col gap-4">
+          <input type="hidden" name="bloque" value="proximamente" />
+          <p className="text-sm text-muted-foreground">
+            Encendido, el catálogo de la red (embajadores, asesores, tiendas y links públicos) se ve difuminado detrás de este aviso y
+            no se puede usar: ni ver fichas ni comprar. Administración, coordinación y mercadeo lo siguen viendo normal.
+          </p>
+          <label className="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm font-semibold text-foreground">
+            <input name="activo" type="checkbox" defaultChecked={c.activo} className="h-4 w-4 accent-[#F6A637]" />
+            Mostrar el aviso y bloquear el catálogo
+          </label>
+          <label className={etiqueta}>
+            Etiqueta
+            <input name="etiqueta" defaultValue={c.etiqueta} maxLength={30} className={campo} />
+          </label>
+          <label className={etiqueta}>
+            Titular (la última palabra va en naranja)
+            <input name="titulo" defaultValue={c.titulo} maxLength={90} required className={campo} />
+          </label>
+          <label className={etiqueta}>
+            Mensaje
+            <textarea name="mensaje" rows={3} defaultValue={c.mensaje} maxLength={240} className={campo} />
+          </label>
+          <label className={etiqueta}>
+            Fecha de lanzamiento (opcional: muestra la cuenta regresiva)
+            <input name="fecha_lanzamiento" type="date" defaultValue={c.fecha_lanzamiento ?? ''} className={campo} />
+          </label>
+          <button type="submit" className={cn(botonPrimario, 'self-start')}>
+            Guardar
+          </button>
+        </form>
+      </Tarjeta>
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">Vista previa (así lo ve la red; guarda para actualizarla)</span>
+        <div className="grid place-items-center rounded-2xl bg-neutral-300 p-4 dark:bg-neutral-800">
+          <TarjetaProximamente config={c} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 type CategoriaFila = { nombre: string; orden: number }
 
 export default async function ConfiguracionCatalogoPage({
@@ -654,7 +703,7 @@ export default async function ConfiguracionCatalogoPage({
         </div>
       )}
 
-      <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Secciones">
+      <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Secciones">
         {pestanas.map((p) => (
           <Link
             key={p.id}
@@ -671,6 +720,7 @@ export default async function ConfiguracionCatalogoPage({
         ))}
       </nav>
 
+      {pestana === 'proximamente' && <SeccionProximamente valor={mapaConfig.get('proximamente')} />}
       {pestana === 'banners' && <SeccionPiezas seccion="banners" filas={(banners.data ?? []) as Fila[]} categorias={nombresCategorias} />}
       {pestana === 'novedades' && <SeccionPiezas seccion="novedades" filas={(novedades.data ?? []) as Fila[]} categorias={nombresCategorias} />}
       {pestana === 'anuncios' && <SeccionAnuncios filas={(anuncios.data ?? []) as Fila[]} />}

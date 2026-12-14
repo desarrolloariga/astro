@@ -25,7 +25,7 @@ export function CuentaRegresiva({ fecha }: { fecha: string }) {
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/60">El lanzamiento comienza en</p>
       <div className="flex gap-2" aria-live="off">
         {partes.map((p) => (
-          <span key={p.e} className="flex min-w-16 flex-col items-center rounded-2xl border border-white/15 bg-white/5 px-3 py-2">
+          <span key={p.e} className="flex min-w-0 flex-1 flex-col items-center rounded-2xl sm:min-w-16 sm:flex-none border border-white/15 bg-white/5 px-3 py-2">
             <span className="text-3xl font-black tabular-nums text-[#F6A637]">{String(p.v).padStart(2, '0')}</span>
             <span className="text-[11px] uppercase tracking-wider text-white/60">{p.e}</span>
           </span>

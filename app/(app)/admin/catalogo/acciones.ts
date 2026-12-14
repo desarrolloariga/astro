@@ -198,6 +198,19 @@ export async function guardarBloques(formData: FormData) {
         texto: txt(formData, 'texto'),
         cta_texto: txt(formData, 'cta_texto'),
       }, seccion)
+    } else if (bloque === 'proximamente') {
+      const fecha = txt(formData, 'fecha_lanzamiento')
+      const activo = formData.get('activo') === 'on'
+      await guardarClave('proximamente', {
+        activo,
+        etiqueta: txt(formData, 'etiqueta'),
+        titulo: txt(formData, 'titulo'),
+        mensaje: txt(formData, 'mensaje'),
+        fecha_lanzamiento: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null,
+      }, 'proximamente')
+      revalidatePath('/c', 'layout')
+      refrescar()
+      volver('proximamente', 'ok', activo ? '«Próximamente» encendido: la red ve el catálogo bloqueado' : '«Próximamente» apagado: el catálogo está abierto')
     } else if (bloque === 'entrega') {
       if ((await obtenerUsuarioActual()).rol === 'mercadeo') volver('banners', 'error', 'La configuración de entrega la maneja operación')
       // Franjas: una por línea "Etiqueta | 8:00 | 12:00". Feriados: fechas YYYY-MM-DD separadas por coma o línea.
