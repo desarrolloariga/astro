@@ -15,6 +15,7 @@ export type Rol =
   | 'mayorista'
   | 'rrhh'
   | 'mercadeo'
+  | 'preregistro'
 
 export type UsuarioActual = {
   id: number

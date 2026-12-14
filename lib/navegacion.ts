@@ -102,7 +102,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Piezas disponibles en tiempo real en toda la red',
         href: '/catalogo',
         icono: Sparkles,
-        roles: ['admin', 'coordinador', 'supervisor', 'asesor', 'embajador', 'tienda', 'mayorista', 'mercadeo'],
+        roles: ['admin', 'coordinador', 'supervisor', 'asesor', 'embajador', 'tienda', 'mayorista', 'mercadeo', 'preregistro'],
         permiso: { modulo: 'catalogo', accion: 'ver' },
       },
     ],
@@ -762,6 +762,9 @@ export const secciones: SeccionNav[] = [
   },
 ]
 
+/** Única ruta que ve un embajador preregistrado. */
+export const RUTA_PREREGISTRO = '/catalogo'
+
 export const nombresRol: Record<Rol, string> = {
   admin: 'Administración',
   coordinador: 'Coordinación Comercial',
@@ -775,6 +778,7 @@ export const nombresRol: Record<Rol, string> = {
   mayorista: 'Mayorista',
   rrhh: 'Recursos humanos',
   mercadeo: 'Mercadeo',
+  preregistro: 'Embajador preregistrado',
 }
 
 export function itemVisible(
@@ -783,6 +787,8 @@ export function itemVisible(
   permisosExtra: string[] = [],
   permisosRevocados: string[] = [],
 ) {
+  // Embajador preregistrado: hasta el lanzamiento solo ve el catálogo (con el aviso «Próximamente»).
+  if (rol === 'preregistro') return item.href === RUTA_PREREGISTRO
   const clave = item.permiso ? `${item.permiso.modulo}.${item.permiso.accion}` : null
   if (clave && permisosRevocados.includes(clave)) return false
   if (item.roles === 'todos' || item.roles.includes(rol)) return true

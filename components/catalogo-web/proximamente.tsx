@@ -2,7 +2,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { tienePermiso } from '@/lib/permisos'
-import { haySesion } from '@/lib/contexto'
+import { obtenerContexto } from '@/lib/contexto'
+import { cerrarSesion } from '@/app/(auth)/acciones'
 import { lanzamientoFuturo, leerProximamente, type ConfigProximamente } from '@/lib/catalogo-web/proximamente'
 import { LogoAstro } from '@/components/marca/logo-astro'
 import { Orbitas } from '@/components/marca/orbitas'
@@ -56,11 +57,13 @@ export function TarjetaProximamente({ config, accion }: { config: ConfigProximam
  */
 export async function CapaProximamente({ children }: { children: ReactNode }) {
   const supabase = await createClient()
-  const [{ data }, puedeConfigurar, conSesion] = await Promise.all([
+  const [{ data }, puedeConfigurar, contexto] = await Promise.all([
     supabase.from('catalogo_config').select('valor').eq('clave', 'proximamente').maybeSingle(),
     tienePermiso('catalogo', 'configurar'),
-    haySesion(),
+    obtenerContexto(),
   ])
+  // Sin sesión (links públicos), con sesión normal, o preregistrado (solo tiene el catálogo: no hay inicio al cual volver).
+  const sesion: Sesion = !contexto ? 'publico' : contexto.usuario.rol === 'preregistro' ? 'preregistro' : 'interna'
   const config = leerProximamente(data?.valor)
   if (!config.activo) return <>{children}</>
 
@@ -79,14 +82,16 @@ export async function CapaProximamente({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CapaBloqueo config={config} conSesion={conSesion}>
+    <CapaBloqueo config={config} sesion={sesion}>
       {children}
     </CapaBloqueo>
   )
 }
 
 /** El catálogo difuminado e inactivo, con el aviso encima. */
-export function CapaBloqueo({ config, conSesion, children }: { config: ConfigProximamente; conSesion: boolean; children: ReactNode }) {
+type Sesion = 'publico' | 'interna' | 'preregistro'
+
+export function CapaBloqueo({ config, sesion, children }: { config: ConfigProximamente; sesion: Sesion; children: ReactNode }) {
   return (
     <>
       <div inert className="contents">
@@ -104,13 +109,22 @@ export function CapaBloqueo({ config, conSesion, children }: { config: ConfigPro
         <TarjetaProximamente
           config={config}
           accion={
-            conSesion ? (
+            sesion === 'interna' ? (
               <Link
                 href="/inicio"
                 className="inline-flex items-center justify-center self-start rounded-full bg-[#F6A637] px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black transition-colors hover:bg-white"
               >
                 Ir al inicio
               </Link>
+            ) : sesion === 'preregistro' ? (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <p className="text-sm text-white/70">Ya tienes tu lugar: te avisaremos por WhatsApp y correo el día del lanzamiento.</p>
+                <form action={cerrarSesion}>
+                  <button type="submit" className="rounded-full border border-white/30 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:border-[#F6A637] hover:text-[#F6A637]">
+                    Cerrar sesión
+                  </button>
+                </form>
+              </div>
             ) : (
               <p className="text-sm text-white/60">Te avisaremos cuando abramos las puertas.</p>
             )

@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Menu, X, LogOut, Search, ChevronDown, ShoppingCart, LayoutGrid } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LogoAstro } from '@/components/marca/logo-astro'
 import { cerrarSesion } from '@/app/(auth)/acciones'
-import { seccionesParaRol, nombresRol, agruparPorSubgrupo, type ItemNav } from '@/lib/navegacion'
+import { seccionesParaRol, nombresRol, agruparPorSubgrupo, RUTA_PREREGISTRO, type ItemNav } from '@/lib/navegacion'
 import type { Rol } from '@/lib/usuario'
 
 /** Ícono de carrito con contador — enlaza a /carrito. */
@@ -111,6 +111,12 @@ export function AppShell({
   const [busqueda, setBusqueda] = useState('')
   const [seccionesColapsadas, setSeccionesColapsadas] = useState<Set<string>>(new Set())
   const pathname = usePathname()
+  const router = useRouter()
+  // Embajador preregistrado: hasta el lanzamiento solo el catálogo (las demás pantallas no tienen nada para él).
+  const fueraDeCatalogo = usuario.rol === 'preregistro' && !(pathname === RUTA_PREREGISTRO || pathname.startsWith(RUTA_PREREGISTRO + '/'))
+  useEffect(() => {
+    if (fueraDeCatalogo) router.replace(RUTA_PREREGISTRO)
+  }, [fueraDeCatalogo, router])
 
   function alternarSeccion(slug: string) {
     setSeccionesColapsadas((prev) => {

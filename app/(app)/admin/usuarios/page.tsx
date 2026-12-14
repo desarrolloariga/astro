@@ -33,6 +33,7 @@ const nombresRol: Record<string, string> = {
   contabilidad: 'Contabilidad',
   rrhh: 'Recursos humanos',
   mercadeo: 'Mercadeo',
+  preregistro: 'Embajador preregistrado',
 }
 
 export default async function AdminUsuariosPage({

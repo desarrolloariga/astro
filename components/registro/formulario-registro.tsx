@@ -7,13 +7,14 @@ import { registrarEmbajador, type EstadoRegistro } from '@/app/(publico)/registr
 const campo =
   'h-12 w-full rounded-full border-2 border-black bg-white px-5 text-base text-black outline-none transition-colors placeholder:text-black/40 focus:border-[#F6A637]'
 
-export function FormularioRegistro({ token }: { token: string }) {
+export function FormularioRegistro({ token, supervisorId = null }: { token: string; supervisorId?: number | null }) {
   const [estado, accion, enviando] = useActionState<EstadoRegistro, FormData>(registrarEmbajador.bind(null, token), {})
   const [ver, setVer] = useState(false)
   const v = estado.valores
 
   return (
     <form action={accion} className="flex flex-col gap-4">
+      {supervisorId && <input type="hidden" name="supervisor_id" value={supervisorId} />}
       {/* Campo trampa para bots: oculto a las personas */}
       <input type="text" name="empresa" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
 
@@ -49,6 +50,7 @@ export function FormularioRegistro({ token }: { token: string }) {
           <input name="confirmar" type={ver ? 'text' : 'password'} required minLength={8} autoComplete="new-password" className={campo} />
         </label>
       </div>
+      <p className="-mt-2 text-xs text-black/60">Recomendado: una mayúscula, un número y un caracter especial (ej. Astro#2026).</p>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="acepto" required className="mt-1 h-4 w-4 accent-[#F6A637]" />
         <span>Acepto que ASTRO use mis datos para crear mi cuenta de embajador y contactarme por WhatsApp y correo.</span>

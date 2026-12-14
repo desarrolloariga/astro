@@ -6,17 +6,66 @@ import { createClient } from '@/lib/supabase/server'
 import { tienePermiso } from '@/lib/permisos'
 import { obtenerUsuarioActual } from '@/lib/usuario'
 import { cn } from '@/lib/utils'
-import { MENSAJES_EXPECTATIVA, MENSAJE_BIENVENIDA, TITULO_BIENVENIDA, estadoEnlace, urlRegistro, type EnlaceRegistro } from '@/lib/registro-embajadores'
+import { MENSAJES_EXPECTATIVA, MENSAJE_BIENVENIDA, ROLES_INICIALES, TITULO_BIENVENIDA, estadoEnlace, urlRegistro, type EnlaceRegistro } from '@/lib/registro-embajadores'
+import { BotonConfirmar } from '@/components/app/boton-confirmar'
 import { CopyButton } from '@/components/app/copy-button'
 import { Encabezado, EnlaceVolver, Mensajes } from '@/components/contabilidad/comunes'
 import { clasesCampo } from '@/lib/contabilidad-general'
-import { actualizarEnlaceRegistro, alternarEnlaceRegistro, crearEnlaceRegistro } from './acciones'
+import { activarPreregistrados, actualizarAccesoEnlace, actualizarEnlaceRegistro, alternarEnlaceRegistro, crearEnlaceRegistro } from './acciones'
 
 export const metadata = { title: 'Registro de embajadores — ASTRO' }
 
 type Fila = EnlaceRegistro & {
   superior: { nombre: string } | null
-  registrados: { id: number; nombre: string; correo: string; telefono: string | null; fecha_creacion: string }[]
+  registrados: {
+    id: number
+    nombre: string
+    correo: string
+    telefono: string | null
+    fecha_creacion: string
+    superior_id: number | null
+    rol: { nombre: string } | null
+  }[]
+}
+
+type Persona = { id: number; nombre: string }
+
+/** Rol con que quedan los registrados y supervisoras que ofrece la primera vista del formulario. */
+function CamposAcceso({ e, supervisoras }: { e?: EnlaceRegistro; supervisoras: Persona[] }) {
+  const elegidas = new Set(e?.supervisores_ids ?? [])
+  return (
+    <>
+      <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
+        <legend className="mb-1 text-xs font-semibold">Al registrarse quedan como</legend>
+        {ROLES_INICIALES.map((r) => (
+          <label key={r.valor} className="flex items-start gap-2 text-xs">
+            <input type="radio" name="rol_inicial" value={r.valor} defaultChecked={(e?.rol_inicial ?? 'preregistro') === r.valor} className="mt-0.5" />
+            <span>
+              <span className="font-semibold">{r.etiqueta}</span>
+              <span className="text-muted-foreground"> · {r.detalle}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
+        <legend className="mb-1 text-xs font-semibold">Supervisoras para elegir en el formulario</legend>
+        {supervisoras.length === 0 ? (
+          <span className="text-xs text-muted-foreground">No hay usuarios con rol supervisor.</span>
+        ) : (
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {supervisoras.map((s) => (
+              <label key={s.id} className="flex items-center gap-1.5 text-xs">
+                <input type="checkbox" name="supervisores_ids" value={s.id} defaultChecked={elegidas.has(s.id)} /> {s.nombre}
+              </label>
+            ))}
+          </div>
+        )}
+        <span className="text-[11px] text-muted-foreground">
+          Si marcas alguna, la primera vista del formulario pide elegir supervisora y el embajador queda en su jerarquía. Sin marcar, reporta a quien indica el enlace.
+        </span>
+      </fieldset>
+    </>
+  )
 }
 
 const fecha = (f: string | null) => (f ? new Date(f).toLocaleDateString('es-GT', { timeZone: 'America/Guatemala' }) : '—')
@@ -63,13 +112,17 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
     obtenerUsuarioActual(),
     supabase
       .from('enlaces_registro')
-      .select('*, superior:superior_id ( nombre ), registrados:usuarios!usuarios_enlace_registro_id_fkey ( id, nombre, correo, telefono, fecha_creacion )')
+      .select('*, superior:superior_id ( nombre ), registrados:usuarios!usuarios_enlace_registro_id_fkey ( id, nombre, correo, telefono, fecha_creacion, superior_id, rol:rol_id ( nombre ) )')
       .order('fecha_creacion', { ascending: false }),
-    supabase.from('usuarios').select('id, nombre, roles!inner ( nombre )').eq('activo', true).in('roles.nombre', ['asesor', 'admin']).order('nombre'),
+    supabase.from('usuarios').select('id, nombre, roles!inner ( nombre )').eq('activo', true).in('roles.nombre', ['asesor', 'admin', 'supervisor']).order('nombre'),
   ])
   if (!esAdmin && !puedeEmbajador) redirect('/inicio')
   const enlaces = (data ?? []) as unknown as Fila[]
-  const superiores = (superioresData ?? []) as unknown as { id: number; nombre: string; roles: { nombre: string } }[]
+  const personas = (superioresData ?? []) as unknown as { id: number; nombre: string; roles: { nombre: string } }[]
+  const superiores = personas.filter((p) => p.roles.nombre !== 'supervisor')
+  const supervisoras: Persona[] = personas.filter((p) => p.roles.nombre === 'supervisor')
+  const nombreDe = new Map(personas.map((p) => [p.id, p.nombre]))
+  const preregistrados = enlaces.flatMap((e) => e.registrados).filter((r) => r.rol?.nombre === 'preregistro').length
   const h = await headers()
   const base = process.env.NEXT_PUBLIC_APP_URL || `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`
   const totalRegistrados = enlaces.reduce((s, e) => s + e.registrados.length, 0)
@@ -85,10 +138,11 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
       </Encabezado>
       <Mensajes ok={sp.ok} error={sp.error} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { e: 'Enlaces activos', v: enlaces.filter((e) => estadoEnlace(e).disponible).length },
-          { e: 'Embajadores registrados por enlace', v: totalRegistrados },
+          { e: 'Registrados por enlace', v: totalRegistrados },
+          { e: 'Preregistrados (solo catálogo)', v: preregistrados },
           { e: 'Enlaces creados', v: enlaces.length },
         ].map((k) => (
           <div key={k.e} className="rounded-xl border border-border bg-card px-4 py-3">
@@ -97,6 +151,21 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
           </div>
         ))}
       </div>
+
+      {esAdmin && preregistrados > 0 && (
+        <form action={activarPreregistrados} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-sm">
+            <span className="font-semibold">{preregistrados} embajador(es) preregistrado(s)</span>
+            <span className="text-muted-foreground"> ven solo el catálogo con el aviso «Próximamente». El día del lanzamiento, dales acceso completo.</span>
+          </p>
+          <BotonConfirmar
+            mensaje={`¿Dar acceso completo de embajador a los ${preregistrados} preregistrados? Verán ventas, pedidos, enlaces, red y comisiones.`}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            Activar a todos como embajadores
+          </BotonConfirmar>
+        </form>
+      )}
 
       <details className="rounded-xl border border-primary/40 bg-card" open={enlaces.length === 0}>
         <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold">
@@ -142,6 +211,7 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
           <p className="self-end text-xs text-muted-foreground sm:col-span-2">
             Lo que sigue es lo que verá cada embajador al terminar su registro.
           </p>
+          <CamposAcceso supervisoras={supervisoras} />
           <CamposBienvenida />
           <div className="sm:col-span-2 lg:col-span-4">
             <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
@@ -170,7 +240,10 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
                       </span>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Reportan a {e.superior?.nombre ?? '—'} · tipo {e.tipo_embajador} · {e.usos} registro(s)
+                      {e.supervisores_ids?.length
+                        ? `Eligen supervisora: ${e.supervisores_ids.map((id) => nombreDe.get(id) ?? `#${id}`).join(', ')}`
+                        : `Reportan a ${e.superior?.nombre ?? '—'}`}{' '}
+                      · quedan como {e.rol_inicial === 'embajador' ? 'embajador' : 'preregistrado'} · tipo {e.tipo_embajador} · {e.usos} registro(s)
                       {e.cupo ? ` de ${e.cupo}` : ''}
                       {e.vence ? ` · vence ${fecha(e.vence)}` : ''} · creado {fecha(e.fecha_creacion)}
                     </p>
@@ -196,6 +269,18 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
                     Vista previa de la bienvenida
                   </Link>
                 </div>
+                <details>
+                  <summary className="cursor-pointer text-xs font-semibold text-primary">Supervisoras y acceso</summary>
+                  <form action={actualizarAccesoEnlace} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <input type="hidden" name="id" value={e.id} />
+                    <CamposAcceso e={e} supervisoras={supervisoras} />
+                    <div className="sm:col-span-2 lg:col-span-4">
+                      <button type="submit" className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+                        Guardar
+                      </button>
+                    </div>
+                  </form>
+                </details>
                 <details>
                   <summary className="cursor-pointer text-xs font-semibold text-primary">Editar mensajes de bienvenida</summary>
                   <form action={actualizarEnlaceRegistro} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -224,7 +309,13 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
                               ) : (
                                 <span className="font-semibold">{r.nombre}</span>
                               )}
-                              <span className="text-xs text-muted-foreground"> · {r.correo}{r.telefono ? ` · ${r.telefono}` : ''}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {' '}
+                                · {r.correo}
+                                {r.telefono ? ` · ${r.telefono}` : ''}
+                                {r.superior_id ? ` · ${nombreDe.get(r.superior_id) ?? 'Administración'}` : ''}
+                                {r.rol?.nombre === 'preregistro' ? ' · preregistrado' : r.rol?.nombre && r.rol.nombre !== 'embajador' ? ` · ${r.rol.nombre}` : ''}
+                              </span>
                             </span>
                             <span className="text-xs text-muted-foreground">{fecha(r.fecha_creacion)}</span>
                           </li>

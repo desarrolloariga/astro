@@ -16,6 +16,7 @@ export async function registrarEmbajador(token: string, _previo: EstadoRegistro,
   const correo = txt(formData, 'correo').toLowerCase()
   const telefono = txt(formData, 'telefono').replace(/[^\d+]/g, '')
   const contrasena = String(formData.get('contrasena') ?? '')
+  const supervisorId = Number(txt(formData, 'supervisor_id')) || null
   const valores = { nombre, correo, telefono: txt(formData, 'telefono') }
   const falla = (error: string): EstadoRegistro => ({ error, valores })
 
@@ -30,23 +31,36 @@ export async function registrarEmbajador(token: string, _previo: EstadoRegistro,
   if (formData.get('acepto') !== 'on') return falla('Acepta los términos para continuar')
 
   const admin = createAdminClient()
-  const [{ data: existe }, { data: rol }] = await Promise.all([
+  const [{ data: existe }, { data: roles }] = await Promise.all([
     admin.from('usuarios').select('id').eq('correo', correo).maybeSingle(),
-    admin.from('roles').select('id').eq('nombre', 'embajador').maybeSingle(),
+    admin.from('roles').select('id, nombre').in('nombre', ['embajador', 'preregistro']),
   ])
   if (existe) return falla('Ese correo ya tiene una cuenta ASTRO: entra con él o usa «Olvidé mi contraseña»')
-  if (!rol) return falla('El registro no está disponible en este momento')
 
   // Reserva un lugar del enlace (respeta vigencia y cupo).
   const { data: enlace, error: errEnlace } = await admin.rpc('fn_enlace_registro_usar', { p_token: token })
   if (errEnlace || !enlace) return falla('Este enlace de registro ya no está disponible')
-  const e = enlace as { id: number; superior_id: number; tipo_embajador: string }
+  const e = enlace as { id: number; superior_id: number; tipo_embajador: string; rol_inicial?: string; supervisores_ids?: number[] }
+
+  // Si el enlace ofrece supervisoras, la elegida debe ser una de ellas y queda como su superior.
+  const opciones = e.supervisores_ids ?? []
+  if (opciones.length > 0 && (!supervisorId || !opciones.includes(supervisorId))) {
+    await admin.rpc('fn_enlace_registro_devolver', { p_id: e.id })
+    return falla('Elige a tu supervisora para continuar')
+  }
+  const superiorId = opciones.length > 0 ? (supervisorId as number) : e.superior_id
+  const rolNombre = e.rol_inicial === 'embajador' ? 'embajador' : 'preregistro'
+  const rol = roles?.find((r) => r.nombre === rolNombre)
+  if (!rol) {
+    await admin.rpc('fn_enlace_registro_devolver', { p_id: e.id })
+    return falla('El registro no está disponible en este momento')
+  }
 
   const { data: nuevo, error: errAuth } = await admin.auth.admin.createUser({
     email: correo,
     password: contrasena,
     email_confirm: true,
-    app_metadata: { app: 'ariga', rol: 'embajador' },
+    app_metadata: { app: 'ariga', rol: rolNombre },
     user_metadata: { nombre },
   })
   if (errAuth || !nuevo.user) {
@@ -65,8 +79,8 @@ export async function registrarEmbajador(token: string, _previo: EstadoRegistro,
       correo,
       telefono: telefono || null,
       rol_id: rol.id,
-      superior_id: e.superior_id,
-      asesor_contacto_id: e.superior_id,
+      superior_id: superiorId,
+      asesor_contacto_id: superiorId,
       tipo_embajador: e.tipo_embajador,
       enlace_registro_id: e.id,
     },

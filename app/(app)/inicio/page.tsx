@@ -1,9 +1,10 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Gem, ArrowRight, Megaphone } from 'lucide-react'
 import { Orbitas } from '@/components/marca/orbitas'
 import { createClient } from '@/lib/supabase/server'
 import { obtenerUsuarioActual } from '@/lib/usuario'
-import { seccionesParaRol, nombresRol } from '@/lib/navegacion'
+import { seccionesParaRol, nombresRol, RUTA_PREREGISTRO } from '@/lib/navegacion'
 import { obtenerPermisosExtra } from '@/lib/permisos'
 
 export const metadata = { title: 'Inicio — ASTRO' }
@@ -27,6 +28,7 @@ export default async function InicioPage() {
       .select('id, titulo, cuerpo, imagen_url, url_destino')
       .order('id', { ascending: false }),
   ])
+  if (usuario.rol === 'preregistro') redirect(RUTA_PREREGISTRO)
   const seccionesVisibles = seccionesParaRol(usuario.rol, concedidos, revocados)
   const anuncios = (anunciosData ?? []) as Anuncio[]
 

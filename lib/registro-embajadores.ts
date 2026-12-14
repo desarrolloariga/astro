@@ -16,7 +16,18 @@ export type EnlaceRegistro = {
   fecha_lanzamiento: string | null
   permitir_ingreso: boolean
   fecha_creacion: string
+  /** Con qué rol queda quien se registra. */
+  rol_inicial: RolInicial
+  /** Supervisoras que ofrece la primera vista del formulario (la elegida queda como su superior). */
+  supervisores_ids: number[]
 }
+
+export type RolInicial = 'preregistro' | 'embajador'
+
+export const ROLES_INICIALES: { valor: RolInicial; etiqueta: string; detalle: string }[] = [
+  { valor: 'preregistro', etiqueta: 'Embajador preregistrado', detalle: 'Solo ve el catálogo con el aviso «Próximamente» hasta el lanzamiento' },
+  { valor: 'embajador', etiqueta: 'Embajador con acceso completo', detalle: 'Catálogo, ventas, pedidos, enlaces, red y comisiones' },
+]
 
 export const TITULO_BIENVENIDA = '¡Felicidades por inscribirte!'
 

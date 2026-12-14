@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { AlertCircle, CheckCircle2, Target, Trophy, HandCoins, Users, Ban } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Target, Trophy, HandCoins, Users, Ban, UserPlus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { obtenerUsuarioActual } from '@/lib/usuario'
 import { formatearPrecio, formatearFecha } from '@/lib/formato'
@@ -44,6 +44,13 @@ export default async function MiEquipoPage({
   const { ok, error } = await searchParams
   const supabase = await createClient()
 
+  // Embajadores que cuelgan directo de ella (p. ej. los que la eligieron en el registro público). Sale en la misma ola.
+  const directosPromesa = supabase
+    .from('vw_mi_red')
+    .select('usuario_id, nombre, rol')
+    .in('rol', ['preregistro', 'embajador'])
+    .eq('superior_id', usuario.id)
+    .order('nombre')
   const [
     { data: asesoresData },
     { data: periodoAbierto },
@@ -76,6 +83,8 @@ export default async function MiEquipoPage({
   ])
 
   const asesores = (asesoresData ?? []) as MiembroRed[]
+  const directos = ((await directosPromesa).data ?? []) as { usuario_id: number; nombre: string; rol: string }[]
+  const preregistrados = directos.filter((d) => d.rol === 'preregistro').length
   const comisiones = (comisionesRed ?? []) as Comision[]
   const ranking = rankingData as Ranking | null
   const ventas = (ventasData ?? []) as unknown as Venta[]
@@ -177,6 +186,27 @@ export default async function MiEquipoPage({
           </div>
         )}
       </section>
+
+      {directos.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+            <UserPlus className="h-4 w-4 text-primary" /> Embajadores en tu equipo ({directos.length})
+          </h2>
+          {preregistrados > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {preregistrados} se registraron con el enlace y están preregistrados: verán el catálogo completo el día del lanzamiento.
+            </p>
+          )}
+          <ul className="flex flex-wrap gap-2">
+            {directos.map((d) => (
+              <li key={d.usuario_id} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">
+                {d.nombre}
+                {d.rol === 'preregistro' && <span className="ml-1.5 text-xs text-muted-foreground">· preregistrado</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {comisionesAsesores.length > 0 && (
         <section className="flex flex-col gap-3">

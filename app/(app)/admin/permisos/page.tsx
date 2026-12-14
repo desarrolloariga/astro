@@ -19,6 +19,7 @@ const nombresRol: Record<string, string> = {
   contabilidad: 'Contabilidad',
   rrhh: 'Recursos humanos',
   mercadeo: 'Mercadeo',
+  preregistro: 'Embajador preregistrado',
 }
 
 type Rol = { id: number; nombre: string }
