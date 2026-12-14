@@ -1,10 +1,10 @@
 import Link from 'next/link'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ExternalLink, Link2, MessageCircle, UserPlus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { tienePermiso } from '@/lib/permisos'
 import { obtenerUsuarioActual } from '@/lib/usuario'
+import { obtenerUrlBase } from '@/lib/url-publica'
 import { cn } from '@/lib/utils'
 import { MENSAJES_EXPECTATIVA, MENSAJE_BIENVENIDA, ROLES_INICIALES, TITULO_BIENVENIDA, estadoEnlace, urlRegistro, type EnlaceRegistro } from '@/lib/registro-embajadores'
 import { BotonConfirmar } from '@/components/app/boton-confirmar'
@@ -123,8 +123,8 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
   const supervisoras: Persona[] = personas.filter((p) => p.roles.nombre === 'supervisor')
   const nombreDe = new Map(personas.map((p) => [p.id, p.nombre]))
   const preregistrados = enlaces.flatMap((e) => e.registrados).filter((r) => r.rol?.nombre === 'preregistro').length
-  const h = await headers()
-  const base = process.env.NEXT_PUBLIC_APP_URL || `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`
+  // Mismo dominio público que los catálogos y QR (NEXT_PUBLIC_APP_URL, hoy astrolatam.app).
+  const base = await obtenerUrlBase()
   const totalRegistrados = enlaces.reduce((s, e) => s + e.registrados.length, 0)
 
   return (
