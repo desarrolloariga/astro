@@ -134,7 +134,7 @@ function SearchBox({ app }: { app: AppCatalogo }) {
               style={{ ...btn, justifyContent: 'flex-start', gap: 12, padding: '8px 10px', borderRadius: 12, background: T.surface, color: T.text, textAlign: 'left' }}
             >
               <span style={{ position: 'relative', width: 44, height: 44, borderRadius: 10, overflow: 'hidden', flex: 'none' }}>
-                <Foto src={p.imagenes[0]} alt="" iconSize={24} sizes="44px" />
+                <Foto src={p.imagenes[0]} alt="" iconSize={24} sizes="44px" orbitas={false} />
               </span>
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: 14, fontWeight: 700 }}>{p.nombre}</span>

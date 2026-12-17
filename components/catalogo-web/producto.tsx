@@ -5,6 +5,7 @@ import type { ProductoWeb } from '@/lib/catalogo-web/tipos'
 import type { AppCatalogo } from './app-tipo'
 import { Badge, Foto } from './basicos'
 import { Icon } from './icono'
+import { VAINILLA_ASTRO } from '@/components/marca/foto-astro'
 import { OFFER_CARD_W, T, btn, discount, quetzal, stockInfo } from './tokens'
 
 /** Texto secundario de precio según el modo (vacío si el usuario no tiene precio embajador). */
@@ -59,7 +60,7 @@ export function ProductCard({ p, app, variant = 'grid' }: { p: ProductoWeb; app:
         </span>
       </div>
 
-      <div style={{ position: 'relative', aspectRatio: '16 / 11', borderRadius: 12, overflow: 'hidden', background: '#111' }}>
+      <div style={{ position: 'relative', aspectRatio: '16 / 11', borderRadius: 12, overflow: 'hidden', background: VAINILLA_ASTRO }}>
         <Foto src={p.imagenes[0]} alt={p.nombre} categoria={p.categoria} sizes="(max-width: 640px) 90vw, 320px" />
         {/* La foto abre la ficha completa; "Vista rápida" queda como botón aparte. */}
         <Link href={app.rutaFicha(p.id)} aria-label={`Ver detalle de ${p.nombre}`} style={{ position: 'absolute', inset: 0 }} />

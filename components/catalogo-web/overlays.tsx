@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { ImagenProducto } from '@/components/app/imagen-producto'
+import { ESTILO_FOTO_ASTRO, MarcoAstro } from '@/components/marca/foto-astro'
 import Link from 'next/link'
 import { useCallback, useState } from 'react'
 import type { AppCatalogo } from './app-tipo'
@@ -159,7 +160,9 @@ export function QuickViewModal({ app, productId }: { app: AppCatalogo; productId
                   aria-pressed={k === img}
                   style={{ ...btn, position: 'relative', overflow: 'hidden', flex: 1, height: 76, borderRadius: 14, border: `2px solid ${k === img ? T.primary : 'transparent'}`, background: T.primarySoft }}
                 >
-                  <ImagenProducto src={src} alt="" sizes="100px" />
+                  <MarcoAstro orbitas={false}>
+                    <ImagenProducto src={src} alt="" sizes="100px" style={ESTILO_FOTO_ASTRO} />
+                  </MarcoAstro>
                 </button>
               ))}
             </div>
@@ -288,7 +291,7 @@ export function CartDrawer({ app }: { app: AppCatalogo }) {
               return (
                 <div key={l.producto_id} style={{ display: 'flex', gap: 12, padding: 10, borderRadius: 16, border: `1px solid ${T.border}` }}>
                   <span style={{ position: 'relative', flex: 'none', width: 84, height: 84, borderRadius: 12, overflow: 'hidden' }}>
-                    <Foto src={l.imagen ?? l.p?.imagenes[0]} alt="" iconSize={40} sizes="84px" />
+                    <Foto src={l.imagen ?? l.p?.imagenes[0]} alt="" iconSize={40} sizes="84px" orbitas={false} />
                   </span>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>

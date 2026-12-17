@@ -1,6 +1,7 @@
 'use client'
 
 import { ImagenProducto } from '@/components/app/imagen-producto'
+import { ESTILO_FOTO_ASTRO, MarcoAstro } from '@/components/marca/foto-astro'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import type { ProductoFicha, ExistenciaRed } from '@/lib/producto-detalle/datos'
@@ -47,7 +48,13 @@ export function Gallery({
                 border: `2px solid ${k === i ? T.blue : 'transparent'}`, background: T.tints[k % 4], opacity: k === i ? 1 : 0.75, color: T.iconBlue,
               }}
             >
-              {src ? <ImagenProducto src={src} alt="" sizes="64px" /> : <Icon name="gem" size={26} stroke={1.2} />}
+              {src ? (
+                <MarcoAstro orbitas={false}>
+                  <ImagenProducto src={src} alt="" sizes="64px" style={ESTILO_FOTO_ASTRO} />
+                </MarcoAstro>
+              ) : (
+                <Icon name="gem" size={26} stroke={1.2} />
+              )}
             </button>
           ))}
         </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { ImagenProducto } from '@/components/app/imagen-producto'
+import { ESTILO_FOTO_ASTRO, MarcoAstro } from '@/components/marca/foto-astro'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Icon, T, btn } from './tokens'
 
@@ -175,7 +176,13 @@ export function ProductImage({
         overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.iconBlue,
       }}
     >
-      {src ? <ImagenProducto src={src} alt={alt} sizes={sizes} priority={priority} calidad={calidad} /> : <Icon name="gem" size={size} stroke={stroke} />}
+      {src ? (
+        <MarcoAstro>
+          <ImagenProducto src={src} alt={alt} sizes={sizes} priority={priority} calidad={calidad} style={ESTILO_FOTO_ASTRO} />
+        </MarcoAstro>
+      ) : (
+        <Icon name="gem" size={size} stroke={stroke} />
+      )}
     </div>
   )
 }

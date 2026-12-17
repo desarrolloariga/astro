@@ -6,6 +6,7 @@ import { Icon } from '../iconos'
 import { T, btn, scrollY } from '../tokens'
 import { useCatalogo } from '../store'
 import { BackButton, CountBadge, EmptyState, Stepper } from '../ui/basicos'
+import { ESTILO_FOTO_ASTRO, MarcoAstro } from '@/components/marca/foto-astro'
 import { HeartButton, ProductThumb, money } from '../ui/producto'
 
 export function DetailScreen() {
@@ -66,13 +67,16 @@ export function DetailScreen() {
           >
             {fotos.map((src, i) =>
               src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={src}
-                  src={src}
-                  alt={i === 0 ? p.nombre : `${p.nombre}, foto ${i + 1}`}
-                  style={{ flex: 'none', width: '100%', height: '100%', objectFit: 'cover' }}
-                />
+                <div key={src} style={{ position: 'relative', flex: 'none', width: '100%', height: '100%' }}>
+                  <MarcoAstro aire="10%">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={src}
+                      alt={i === 0 ? p.nombre : `${p.nombre}, foto ${i + 1}`}
+                      style={{ ...ESTILO_FOTO_ASTRO, width: '100%', height: '100%', display: 'block' }}
+                    />
+                  </MarcoAstro>
+                </div>
               ) : (
                 <div key="sin-foto" style={{ flex: 'none', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="gem" size={150} stroke={1} />

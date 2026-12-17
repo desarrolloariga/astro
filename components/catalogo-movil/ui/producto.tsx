@@ -7,6 +7,7 @@ import type { Producto } from '@/lib/catalogo-movil/tipos'
 import { Icon } from '../iconos'
 import { astroIcon, iconoCategoria } from '@/components/catalogo-web/tokens'
 import { T, btn, card } from '../tokens'
+import { ESTILO_FOTO_ASTRO, MarcoAstro } from '@/components/marca/foto-astro'
 import { useCatalogo } from '../store'
 
 export const money = (n: number) => formatearPrecio(n)
@@ -46,21 +47,26 @@ export function ProductThumb({
     aspectRatio: square ? '1 / 1' : undefined,
     borderRadius: radius,
     background: src ? T.primarySoft : '#111',
+    position: 'relative',
     color: T.text,
     flex: 'none',
     overflow: 'hidden',
   }
+  // Estilo visual ASTRO: estudio vainilla, pieza completa y centrada; órbitas solo en las tarjetas (no en miniaturas chicas).
+  const chica = typeof width === 'number' && width < 100
   const contenido = src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={miniaturaDe(src)}
-      alt={alt}
-      loading="lazy"
-      onError={(e) => {
-        if (e.currentTarget.src !== src) e.currentTarget.src = src
-      }}
-      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-    />
+    <MarcoAstro orbitas={!chica} aire={chica ? '6%' : '8%'}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={miniaturaDe(src)}
+        alt={alt}
+        loading="lazy"
+        onError={(e) => {
+          if (e.currentTarget.src !== src) e.currentTarget.src = src
+        }}
+        style={{ ...ESTILO_FOTO_ASTRO, width: '100%', height: '100%', display: 'block' }}
+      />
+    </MarcoAstro>
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={astroIcon(iconoCategoria(categoria), 'blanco')} alt="" style={{ width: Math.max(iconSize * 0.6, 22), height: 'auto', opacity: 0.9 }} />

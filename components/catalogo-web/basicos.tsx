@@ -1,6 +1,7 @@
 'use client'
 
 import { ImagenProducto } from '@/components/app/imagen-producto'
+import { ESTILO_FOTO_ASTRO, MarcoAstro } from '@/components/marca/foto-astro'
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { NombreIcono } from '@/lib/catalogo-web/tipos'
 import { Icon } from './icono'
@@ -195,6 +196,7 @@ export function Foto({
   bg = T.primarySoft,
   calidad = 'miniatura',
   categoria,
+  orbitas = true,
 }: {
   src: string | null | undefined
   alt: string
@@ -206,6 +208,8 @@ export function Foto({
   calidad?: 'miniatura' | 'completa'
   /** Sin foto: ícono oficial ASTRO de la categoría en blanco sobre negro (manual de marca). */
   categoria?: string
+  /** Órbitas ASTRO alrededor del producto (no en miniaturas pequeñas). */
+  orbitas?: boolean
 }) {
   if (!src && categoria) {
     return (
@@ -222,7 +226,12 @@ export function Foto({
       </span>
     )
   }
-  return <ImagenProducto src={src} alt={alt} sizes={sizes} calidad={calidad} />
+  // Estilo visual ASTRO: estudio vainilla, pieza completa y centrada, órbitas alrededor.
+  return (
+    <MarcoAstro orbitas={orbitas}>
+      <ImagenProducto src={src} alt={alt} sizes={sizes} calidad={calidad} style={ESTILO_FOTO_ASTRO} />
+    </MarcoAstro>
+  )
 }
 
 export function SectionHeader({ id, title, subtitle, action }: { id: string; title: string; subtitle?: string; action?: ReactNode }) {
