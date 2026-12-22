@@ -1,5 +1,6 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { obtenerUrlBase } from '@/lib/url-publica'
 import { createClient } from '@/lib/supabase/server'
@@ -23,6 +24,8 @@ export async function iniciarSesion(formData: FormData) {
     redirect('/login?error=Credenciales%20incorrectas.%20Verifica%20tu%20correo%20y%20contrase%C3%B1a.')
   }
 
+  // El layout de la app la lee una vez para mostrar la animación de ingreso (components/marca/animacion-ingreso).
+  ;(await cookies()).set('astro_ingreso', '1', { path: '/', maxAge: 30, sameSite: 'lax' })
   redirect(destino)
 }
 

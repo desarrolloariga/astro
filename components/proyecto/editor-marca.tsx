@@ -10,7 +10,7 @@ import {
 import { eliminarLogo, guardarMarca, subirLogo } from '@/app/proyecto/acciones'
 import { boton, botonSuave, campo, etiqueta, tarjeta } from './comunes'
 
-type Muestra = { nombre: string; precio: number; foto: string; original: string } | null
+type Muestra = { nombre: string; precio: number; foto: string } | null
 const USOS = [['logo_id', 'En este portal'], ['logo_catalogo_id', 'En tus catálogos'], ['logo_marca_agua_id', 'En la marca de agua']] as const
 
 export function EditorMarca({ proyecto: p, muestra }: { proyecto: Proyecto; muestra: Muestra }) {
@@ -172,7 +172,7 @@ function FotoMuestra({ muestra, logo, ma }: { muestra: Muestra; logo: string | n
       <div className="relative w-fit">
         {muestra
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={muestra.foto} alt="" onError={(e) => { if (e.currentTarget.src !== muestra.original) e.currentTarget.src = muestra.original }} className="max-h-64 max-w-full" />
+          ? <img src={muestra.foto} alt="" className="max-h-64 max-w-full" />
           : <div className="h-56 w-72 bg-[linear-gradient(135deg,#d9c7a4,#8b7350)]" />}
         {logo && <div className="absolute inset-0" style={capa}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

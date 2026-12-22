@@ -1,4 +1,6 @@
+import { cookies } from 'next/headers'
 import { AppShell } from '@/components/app/shell'
+import { AnimacionIngreso } from '@/components/marca/animacion-ingreso'
 import { obtenerUsuarioActual } from '@/lib/usuario'
 import { obtenerContexto } from '@/lib/contexto'
 
@@ -10,6 +12,8 @@ export default async function AppLayout({
   const usuario = await obtenerUsuarioActual()
   const contexto = (await obtenerContexto())!
 
+  const recienEntra = (await cookies()).has('astro_ingreso')
+
   return (
     <AppShell
       usuario={{ nombre: usuario.nombre, rol: usuario.rol }}
@@ -18,6 +22,7 @@ export default async function AppLayout({
       // Contador del carrito backoffice (solo para quien compra desde el catálogo).
       unidadesCarrito={contexto.permisos.has('catalogo.ver') ? contexto.carritoUnidades : null}
     >
+      {recienEntra && <AnimacionIngreso />}
       {children}
     </AppShell>
   )
