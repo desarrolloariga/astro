@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Store } from 'lucide-react'
 import { iniciarSesion } from '../acciones'
 
 export const metadata = { title: 'Iniciar sesión — ASTRO' }
@@ -63,6 +63,15 @@ export default async function LoginPage({
       <div className="mt-4 text-center">
         <Link href="/recuperar" className="text-sm font-medium text-primary hover:underline">
           ¿Olvidaste tu contraseña?
+        </Link>
+      </div>
+
+      <div className="mt-5 border-t border-border pt-5">
+        <Link
+          href="/proyecto/login"
+          className="flex items-center justify-center gap-2 rounded-lg border border-border py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+        >
+          <Store className="h-4 w-4" /> Iniciar desde un proyecto
         </Link>
       </div>
     </div>

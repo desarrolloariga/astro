@@ -683,6 +683,14 @@ export const secciones: SeccionNav[] = [
         permiso: { modulo: 'mayoristas', accion: 'configurar' },
       },
       {
+        etiqueta: 'Proyectos externos',
+        descripcion: 'Sucursales que ARIGA surte: cuentas, descuento y cobro',
+        href: '/admin/proyectos',
+        icono: Store,
+        roles: ['admin'],
+        permiso: { modulo: 'proyectos', accion: 'gestionar' },
+      },
+      {
         etiqueta: 'Configuración del catálogo',
         descripcion: 'Banners, novedades, anuncios y bloques del catálogo',
         href: '/admin/catalogo',

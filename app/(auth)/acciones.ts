@@ -41,9 +41,21 @@ export async function enviarRecuperacion(formData: FormData) {
 
   const supabase = await createClient()
   await supabase.auth.resetPasswordForEmail(correo, {
-    redirectTo: `${await obtenerUrlBase()}/restablecer`,
+    redirectTo: `${await obtenerUrlBase()}/restablecer/confirmar`,
   })
 
   // Siempre se confirma el envío (no se revela si el correo existe o no)
   redirect('/recuperar?enviado=1')
+}
+
+/** Contraseña nueva, con la sesión que abrió el enlace del correo. */
+export async function cambiarContrasena(formData: FormData) {
+  const contrasena = String(formData.get('contrasena') ?? '')
+  const error = (m: string): never => redirect('/restablecer?error=' + encodeURIComponent(m))
+  if (contrasena.length < 8) error('La contraseña debe tener al menos 8 caracteres')
+  if (contrasena !== String(formData.get('confirmar') ?? '')) error('Las contraseñas no coinciden')
+  const supabase = await createClient()
+  const { error: fallo } = await supabase.auth.updateUser({ password: contrasena })
+  if (fallo) error(/different/i.test(fallo.message) ? 'Usa una contraseña distinta a la anterior' : 'No se pudo cambiar. Pide un enlace nuevo e inténtalo otra vez.')
+  redirect('/inicio')
 }

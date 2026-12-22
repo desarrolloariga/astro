@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 /** Rutas accesibles sin sesión */
-const RUTAS_PUBLICAS = ['/login', '/recuperar', '/c/', '/registro/']
+const RUTAS_PUBLICAS = ['/login', '/recuperar', '/restablecer', '/c/', '/registro/', '/p/', '/proyecto/login']
 
 function esRutaPublica(pathname: string) {
   return RUTAS_PUBLICAS.some(
@@ -51,6 +51,12 @@ export async function actualizarSesion(request: NextRequest) {
 
   if (!user && !esRutaPublica(pathname)) {
     const url = request.nextUrl.clone()
+    // El portal de Proyectos tiene su propio inicio de sesión.
+    if (pathname === '/proyecto' || pathname.startsWith('/proyecto/')) {
+      url.pathname = '/proyecto/login'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
     url.pathname = '/login'
     url.searchParams.set('destino', pathname)
     return NextResponse.redirect(url)

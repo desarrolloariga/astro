@@ -31,6 +31,8 @@ const nombresCanal: Record<string, string> = {
   asesor: 'Asesor',
   embajador: 'Embajador',
   link: 'Enlace',
+  mayorista: 'Mayorista',
+  proyecto: 'Proyectos externos',
 }
 
 export default async function FinanzasPage() {
