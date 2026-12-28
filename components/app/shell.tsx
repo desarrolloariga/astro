@@ -132,6 +132,12 @@ export function AppShell({
     [usuario.rol, permisosExtra, permisosRevocados],
   )
 
+  // Si la ruta cae en dos opciones (una dentro de la otra), se marca solo la más específica.
+  const hrefActivo = useMemo(
+    () => seccionesVisibles.flatMap((s) => s.items).filter((i) => esActivo(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href,
+    [seccionesVisibles, pathname],
+  )
+
   // Con el menú abierto en el celular, la página de atrás no se desplaza; Escape lo cierra.
   useEffect(() => {
     if (!abierto) return
@@ -258,7 +264,7 @@ export function AppShell({
                           </p>
                         )}
                         {grupo.items.map((item) => {
-                          const activo = esActivo(pathname, item.href)
+                          const activo = item.href === hrefActivo
                           return (
                             <Link
                               key={item.href}

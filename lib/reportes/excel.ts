@@ -10,7 +10,7 @@ export async function generarExcel(r: ReporteTabla): Promise<Buffer> {
     pageSetup: { orientation: r.orientacion === 'vertical' ? 'portrait' : 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   })
   const n = r.columnas.length
-  const lineas = [r.razonSocial + (r.nit ? ` · NIT ${r.nit}` : ''), r.titulo, r.periodo, CIFRAS_EN_QUETZALES]
+  const lineas = [r.razonSocial + (r.nit ? ` · NIT ${r.nit}` : ''), r.titulo, r.periodo, ...(r.sinCifras ? [] : [CIFRAS_EN_QUETZALES])]
   lineas.forEach((texto, i) => {
     const fila = hoja.addRow([texto])
     hoja.mergeCells(fila.number, 1, fila.number, n)

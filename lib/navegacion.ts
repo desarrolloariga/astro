@@ -178,6 +178,14 @@ export const secciones: SeccionNav[] = [
         permiso: { modulo: 'usuarios', accion: 'crear_embajador' },
       },
       {
+        etiqueta: 'Embajadores registrados',
+        descripcion: 'Quién se registró por los formularios: fecha, supervisora y contacto',
+        href: '/admin/usuarios/registro/embajadores',
+        icono: ClipboardList,
+        roles: ['admin'],
+        permiso: { modulo: 'usuarios', accion: 'crear' },
+      },
+      {
         etiqueta: 'Ranking',
         descripcion: 'Posiciones del período por puntos acumulados',
         href: '/ranking',

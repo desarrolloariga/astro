@@ -31,6 +31,8 @@ export type ReporteTabla = {
   folioInicial?: number
   /** Texto de marca en cada página (ej. VISTA PREVIA). */
   marca?: string
+  /** Listados sin dinero: omite la línea «Cifras expresadas en Quetzales» (solo Excel). */
+  sinCifras?: boolean
 }
 
 /** Fila con estilo especial: encabezado de grupo, subtotal o total. */

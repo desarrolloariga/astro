@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ExternalLink, Link2, MessageCircle, UserPlus } from 'lucide-react'
+import { ExternalLink, Link2, MessageCircle, UserPlus, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { tienePermiso } from '@/lib/permisos'
 import { obtenerUsuarioActual } from '@/lib/usuario'
@@ -135,6 +135,11 @@ export default async function RegistroEmbajadoresPage({ searchParams }: { search
         descripcion="Enlaces públicos para que los embajadores creen su propia cuenta. Al registrarse ven un mensaje de felicitación y las novedades que vienen."
       >
         {esAdmin && <EnlaceVolver href="/admin/usuarios">← Usuarios</EnlaceVolver>}
+        {esAdmin && (
+          <Link href="/admin/usuarios/registro/embajadores" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Users className="h-4 w-4" /> Ver embajadores registrados
+          </Link>
+        )}
       </Encabezado>
       <Mensajes ok={sp.ok} error={sp.error} />
 
