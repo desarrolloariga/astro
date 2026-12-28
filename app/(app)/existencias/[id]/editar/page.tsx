@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { obtenerUsuarioActual } from '@/lib/usuario'
 import { Campo, BotonPrimario, clasesInput } from '@/components/app/formulario'
 import { agregarFotosPieza, eliminarFotoPieza } from '@/app/(app)/produccion/acciones'
+import { CasillaVisibilidad } from '@/components/app/casilla-visibilidad'
 import { actualizarFichaCedi } from './acciones'
 
 export const metadata = { title: 'Editar artículo — CEDI — ASTRO' }
@@ -17,6 +18,9 @@ type Producto = {
   descripcion: string | null
   referencia_proveedor: string | null
   estado: string
+  en_catalogo: boolean
+  en_proyectos: boolean
+  categorias: { grupo: string } | null
 }
 
 export default async function EditarArticuloCediPage({
@@ -35,12 +39,12 @@ export default async function EditarArticuloCediPage({
 
   const { data: pieza } = await supabase
     .from('productos')
-    .select('id, codigo, nombre, descripcion, referencia_proveedor, estado')
+    .select('id, codigo, nombre, descripcion, referencia_proveedor, estado, en_catalogo, en_proyectos, categorias(grupo)')
     .eq('id', id)
     .maybeSingle()
 
   if (!pieza) notFound()
-  const producto = pieza as Producto
+  const producto = pieza as unknown as Producto
 
   const { data: imagenesData } = await supabase
     .from('producto_imagenes')
@@ -104,6 +108,17 @@ export default async function EditarArticuloCediPage({
           <BotonPrimario>Guardar cambios</BotonPrimario>
         </div>
       </form>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+        <div>
+          <h2 className="text-sm font-bold text-foreground">Dónde se muestra</h2>
+          <p className="text-xs text-muted-foreground">Se guarda al marcar o desmarcar. No cambia el inventario.</p>
+        </div>
+        <CasillaVisibilidad key={String(producto.en_catalogo)} id={producto.id} donde="catalogo" valor={producto.en_catalogo} etiqueta="Mostrar en el catálogo de ASTRO" visible />
+        {producto.categorias?.grupo === 'joyeria'
+          ? <CasillaVisibilidad key={String(producto.en_proyectos)} id={producto.id} donde="proyectos" valor={producto.en_proyectos} etiqueta="Mostrar en el catálogo de los proyectos" visible />
+          : <p className="text-sm text-muted-foreground">Los proyectos solo muestran joyería: este artículo no sale en sus catálogos.</p>}
+      </section>
 
       {imagenes.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">

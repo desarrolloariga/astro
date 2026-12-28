@@ -6,7 +6,8 @@ import { ImageOff, Camera, Send, Trash2, PackageCheck, PackageX, Receipt } from 
 import { formatearPrecio, formatearFechaCorta } from '@/lib/formato'
 import { EstadoPieza } from '@/components/app/estado-pieza'
 import { FormularioConConfirmacion } from '@/components/app/boton-eliminar'
-import { publicarPieza, eliminarPiezaBorrador, publicarPiezasMasivo, rechazarPiezasMasivo } from '@/app/(app)/produccion/acciones'
+import { CasillaVisibilidad } from '@/components/app/casilla-visibilidad'
+import { guardarVisibilidad, publicarPieza, eliminarPiezaBorrador, publicarPiezasMasivo, rechazarPiezasMasivo } from '@/app/(app)/produccion/acciones'
 
 const ETIQUETAS_NIVEL_GANANCIA: Record<string, string> = {
   introduccion: 'Introducción',
@@ -28,18 +29,30 @@ export type FilaProduccion = {
   categoriaNombre: string | null
   imagenes: Imagen[]
   costoBase: number | null
+  enCatalogo: boolean
+  enProyectos: boolean
+  esJoyeria: boolean
 }
 
 const celda = 'px-2.5 py-1.5 whitespace-nowrap'
 
-export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]; cedis?: Cedi[] }) {
+export function TablaProduccion({ filas: recibidas, cedis = [] }: { filas: FilaProduccion[]; cedis?: Cedi[] }) {
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set())
   const [pending, startTransition] = useTransition()
+  const [guardando, setGuardando] = useState(false)
+  // Lo guardado en esta pantalla se pinta al instante, aunque la página tarde en refrescarse.
+  const [cambios, setCambios] = useState<Record<number, { enCatalogo?: boolean; enProyectos?: boolean }>>({})
+  const filas = useMemo(() => recibidas.map((f) => ({ ...f, ...cambios[f.id] })), [recibidas, cambios])
+  const anotar = (ids: number[], cambio: { enCatalogo?: boolean; enProyectos?: boolean }) =>
+    setCambios((previos) => ({ ...previos, ...Object.fromEntries(ids.map((id) => [id, { ...previos[id], ...cambio }])) }))
   const cediPrincipal = cedis.find((c) => c.es_cedi_principal) ?? cedis[0] ?? null
   const [bodegaMasiva, setBodegaMasiva] = useState(cediPrincipal ? String(cediPrincipal.id) : '')
 
-  const elegibles = useMemo(() => filas.filter((f) => f.estado === 'en_produccion'), [filas])
-  const todosSeleccionados = elegibles.length > 0 && elegibles.every((f) => seleccion.has(f.id))
+  const [aviso, setAviso] = useState('')
+
+  // Se puede elegir cualquier artículo; publicar y rechazar solo cuentan los que siguen sin publicar.
+  const borradores = useMemo(() => filas.filter((f) => f.estado === 'en_produccion' && seleccion.has(f.id)).map((f) => f.id), [filas, seleccion])
+  const todosSeleccionados = filas.length > 0 && filas.every((f) => seleccion.has(f.id))
 
   function alternar(id: number) {
     setSeleccion((prev) => {
@@ -53,12 +66,27 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
   function alternarTodos() {
     setSeleccion((prev) => {
       if (todosSeleccionados) return new Set()
-      return new Set(elegibles.map((f) => f.id))
+      return new Set(filas.map((f) => f.id))
     })
   }
 
+  async function cambiarVisibilidad(valor: string) {
+    const [donde, si] = valor.split(':')
+    const ids = filas.filter((f) => seleccion.has(f.id)).map((f) => f.id)
+    if (!donde || ids.length === 0) return
+    setAviso('')
+    setGuardando(true)
+    const error = await guardarVisibilidad(ids, donde === 'catalogo' ? { catalogo: si === '1' } : { proyectos: si === '1' }).catch(() => 'No se pudo guardar. Intenta de nuevo.')
+    setGuardando(false)
+    if (error) setAviso(error)
+    else {
+      anotar(ids, donde === 'catalogo' ? { enCatalogo: si === '1' } : { enProyectos: si === '1' })
+      setSeleccion(new Set())
+    }
+  }
+
   function pasarACedi() {
-    const ids = Array.from(seleccion)
+    const ids = borradores
     if (ids.length === 0) return
     if (!window.confirm(`¿Publicar ${ids.length} artículo(s) al CEDI?`)) return
     startTransition(async () => {
@@ -67,7 +95,7 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
   }
 
   function rechazar() {
-    const ids = Array.from(seleccion)
+    const ids = borradores
     if (ids.length === 0) return
     if (!window.confirm(`¿Eliminar ${ids.length} artículo(s) sin publicar? No se pueden recuperar desde la app.`)) return
     startTransition(async () => {
@@ -80,6 +108,21 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
       {seleccion.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
           <span className="text-xs font-semibold text-foreground">{seleccion.size} seleccionado(s)</span>
+          <select
+            value=""
+            disabled={guardando}
+            onChange={(e) => cambiarVisibilidad(e.target.value)}
+            aria-label="Cambiar dónde se muestran"
+            className="rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none disabled:opacity-50"
+          >
+            <option value="">{guardando ? 'Guardando…' : 'Mostrar u ocultar…'}</option>
+            <option value="catalogo:1">Mostrar en ASTRO</option>
+            <option value="catalogo:0">Ocultar en ASTRO</option>
+            <option value="proyectos:1">Mostrar en proyectos</option>
+            <option value="proyectos:0">Ocultar en proyectos</option>
+          </select>
+          {aviso && <span role="alert" className="text-xs font-medium text-destructive">{aviso}</span>}
+          {borradores.length > 0 && <>
           {cedis.length > 0 && (
             <select
               value={bodegaMasiva}
@@ -113,11 +156,12 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
             <PackageX className="h-3.5 w-3.5" />
             Rechazar
           </button>
+          </>}
         </div>
       )}
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full min-w-[1100px] text-xs">
+        <table className="w-full min-w-[1260px] text-xs">
           <thead>
             <tr className="border-b border-border text-left text-[10px] uppercase tracking-wide text-muted-foreground">
               <th className={celda}>
@@ -125,14 +169,15 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
                   type="checkbox"
                   checked={todosSeleccionados}
                   onChange={alternarTodos}
-                  disabled={elegibles.length === 0}
-                  aria-label="Seleccionar todos los borradores"
+                  aria-label="Seleccionar todos los de esta página"
                 />
               </th>
               <th className={`${celda} font-semibold`}>Artículo</th>
               <th className={`${celda} font-semibold`}>Categoría</th>
               <th className={`${celda} font-semibold`}>Nivel</th>
               <th className={`${celda} font-semibold`}>Estado</th>
+              <th className={`${celda} text-center font-semibold`}>Catálogo ASTRO</th>
+              <th className={`${celda} text-center font-semibold`}>Catálogo proyectos</th>
               <th className={`${celda} font-semibold text-right`}>Costo base</th>
               <th className={`${celda} font-semibold`}>Creado</th>
               <th className={`${celda} font-semibold text-right`}>Acción</th>
@@ -148,7 +193,7 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
                       type="checkbox"
                       checked={seleccion.has(f.id)}
                       onChange={() => alternar(f.id)}
-                      disabled={f.estado !== 'en_produccion'}
+                      aria-label={`Seleccionar ${f.nombre}`}
                     />
                   </td>
                   <td className={celda}>
@@ -179,6 +224,14 @@ export function TablaProduccion({ filas, cedis = [] }: { filas: FilaProduccion[]
                   </td>
                   <td className={celda}>
                     <EstadoPieza estado={f.estado} />
+                  </td>
+                  <td className={`${celda} text-center`}>
+                    <CasillaVisibilidad key={String(f.enCatalogo)} id={f.id} donde="catalogo" valor={f.enCatalogo} etiqueta={`Mostrar ${f.nombre} en el catálogo de ASTRO`} alGuardar={(v) => anotar([f.id], { enCatalogo: v })} />
+                  </td>
+                  <td className={`${celda} text-center`}>
+                    {f.esJoyeria
+                      ? <CasillaVisibilidad key={String(f.enProyectos)} id={f.id} donde="proyectos" valor={f.enProyectos} etiqueta={`Mostrar ${f.nombre} en el catálogo de los proyectos`} alGuardar={(v) => anotar([f.id], { enProyectos: v })} />
+                      : <span className="text-muted-foreground" title="Los proyectos solo muestran joyería">No aplica</span>}
                   </td>
                   <td className={`${celda} text-right font-semibold text-foreground`}>
                     {f.costoBase != null ? formatearPrecio(f.costoBase) : '—'}

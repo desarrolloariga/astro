@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Tag, Boxes, ClipboardList, Layers, Calculator, ImagePlus } from 'lucide-react'
+import { Tag, Boxes, ClipboardList, Layers, Calculator, Eye, ImagePlus } from 'lucide-react'
 import { crearPieza } from '@/app/(app)/produccion/acciones'
 import { formatearPrecio } from '@/lib/formato'
 import { Campo, SeccionFormulario, BotonPrimario, clasesInput } from '@/components/app/formulario'
@@ -296,6 +296,17 @@ export function FormularioNuevaPieza({
             className="w-full rounded-lg border border-dashed border-input bg-background px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-primary/40 file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-foreground hover:file:opacity-90"
           />
         </Campo>
+      </SeccionFormulario>
+
+      <SeccionFormulario icon={Eye} titulo="Dónde se muestra" descripcion="Se puede cambiar después desde el listado de artículos.">
+        <div className="flex flex-col gap-3 text-sm font-medium">
+          <label className="flex w-fit items-center gap-2.5"><input type="checkbox" name="en_catalogo" defaultChecked className="h-4 w-4 accent-primary" /> Mostrar en el catálogo de ASTRO</label>
+          {grupo === 'joyeria' ? (
+            <label className="flex w-fit items-center gap-2.5"><input type="hidden" name="en_proyectos_aplica" value="1" /><input type="checkbox" name="en_proyectos" defaultChecked className="h-4 w-4 accent-primary" /> Mostrar en el catálogo de los proyectos</label>
+          ) : (
+            <p className="font-normal text-muted-foreground">Los proyectos solo muestran joyería: esta categoría no sale en sus catálogos.</p>
+          )}
+        </div>
       </SeccionFormulario>
 
       <SeccionFormulario icon={Boxes} titulo="Publicación">

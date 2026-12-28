@@ -35,13 +35,14 @@ export default async function ProduccionPage({
   const ok = typeof sp.ok === 'string' ? sp.ok : undefined
   const aviso = typeof sp.aviso === 'string' ? sp.aviso : undefined
   const filtros = parsearFiltrosInventario(sp)
+  const oculto = sp.oculto === 'catalogo' || sp.oculto === 'proyectos' ? sp.oculto : ''
   const supabase = await createClient()
 
   // RLS: producción ve sus artículos; admin los ve todos
   let consulta = supabase
     .from('productos')
     .select(
-      'id, codigo, nombre, estado, modo_inventario, nivel_ganancia, fecha_creacion, fecha_publicacion, categorias(nombre), producto_imagenes(url, es_principal, orden)',
+      'id, codigo, nombre, estado, modo_inventario, nivel_ganancia, fecha_creacion, fecha_publicacion, en_catalogo, en_proyectos, categorias(nombre, grupo), producto_imagenes(url, es_principal, orden)',
       { count: 'exact' },
     )
     .eq('activo', true)
@@ -52,6 +53,7 @@ export default async function ProduccionPage({
   if (filtros.estado && ESTADOS_PRODUCCION.includes(filtros.estado)) {
     consulta = consulta.eq('estado', filtros.estado)
   }
+  if (oculto) consulta = consulta.eq(oculto === 'catalogo' ? 'en_catalogo' : 'en_proyectos', false)
   if (filtros.fechaDesde) consulta = consulta.gte('fecha_creacion', `${filtros.fechaDesde}T00:00:00`)
   if (filtros.fechaHasta) {
     const siguiente = new Date(`${filtros.fechaHasta}T00:00:00`)
@@ -89,7 +91,7 @@ export default async function ProduccionPage({
   const lista = piezas ?? []
   const totalPaginas = calcularTotalPaginas(totalArticulos ?? 0, TAMANO_PAGINA_PRODUCCION)
   const construirHref = (pagina: number) =>
-    `/produccion?${construirQueryStringInventario(filtros, { pagina })}`
+    `/produccion?${construirQueryStringInventario(filtros, { pagina })}${oculto ? `&oculto=${oculto}` : ''}`
 
   // Último costo base por pieza — se pide todo el historial de esta
   // página ordenado por fecha desc y se toma solo el primero por
@@ -113,6 +115,9 @@ export default async function ProduccionPage({
     estado: p.estado,
     fecha_creacion: p.fecha_creacion,
     nivel_ganancia: p.nivel_ganancia,
+    enCatalogo: p.en_catalogo,
+    enProyectos: p.en_proyectos,
+    esJoyeria: (p.categorias as unknown as { grupo: string } | null)?.grupo === 'joyeria',
     categoriaNombre: (p.categorias as unknown as { nombre: string } | null)?.nombre ?? null,
     imagenes: (p.producto_imagenes ?? []) as FilaProduccion['imagenes'],
     costoBase: ultimoCostoPorProducto.get(p.id) ?? null,
@@ -189,6 +194,11 @@ export default async function ProduccionPage({
               {ETIQUETAS_ESTADO_PRODUCCION[e]}
             </option>
           ))}
+        </select>
+        <select name="oculto" defaultValue={oculto} aria-label="Visibilidad" className={clasesCampo}>
+          <option value="">Visibles y ocultos</option>
+          <option value="catalogo">Ocultos en ASTRO</option>
+          <option value="proyectos">Ocultos en proyectos</option>
         </select>
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           Creado desde

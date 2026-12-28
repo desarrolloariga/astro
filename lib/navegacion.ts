@@ -182,7 +182,7 @@ export const secciones: SeccionNav[] = [
         descripcion: 'Quién se registró por los formularios: fecha, supervisora y contacto',
         href: '/admin/usuarios/registro/embajadores',
         icono: ClipboardList,
-        roles: ['admin'],
+        roles: ['admin', 'mercadeo'],
         permiso: { modulo: 'usuarios', accion: 'crear' },
       },
       {

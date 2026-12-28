@@ -1,9 +1,10 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { OPCIONES_DEPARTAMENTO } from '@/lib/departamentos'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export type EstadoRegistro = { error?: string; valores?: { nombre: string; correo: string; telefono: string } }
+export type EstadoRegistro = { error?: string; valores?: { nombre: string; correo: string; telefono: string; departamento: string; municipio: string } }
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? '').trim()
 
@@ -17,7 +18,9 @@ export async function registrarEmbajador(token: string, _previo: EstadoRegistro,
   const telefono = txt(formData, 'telefono').replace(/[^\d+]/g, '')
   const contrasena = String(formData.get('contrasena') ?? '')
   const supervisorId = Number(txt(formData, 'supervisor_id')) || null
-  const valores = { nombre, correo, telefono: txt(formData, 'telefono') }
+  const departamento = txt(formData, 'departamento')
+  const municipio = txt(formData, 'municipio').replace(/\s+/g, ' ').slice(0, 80)
+  const valores = { nombre, correo, telefono: txt(formData, 'telefono'), departamento, municipio }
   const falla = (error: string): EstadoRegistro => ({ error, valores })
 
   // Campo trampa: los bots lo llenan, las personas no lo ven.
@@ -26,6 +29,7 @@ export async function registrarEmbajador(token: string, _previo: EstadoRegistro,
   if (nombre.split(' ').length < 2 || nombre.length < 5) return falla('Escribe tu nombre y apellido')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return falla('Revisa tu correo electrónico')
   if (telefono.replace(/^\+?502/, '').replace(/\D/g, '').length < 8) return falla('Escribe tu número de WhatsApp (8 dígitos)')
+  if (!OPCIONES_DEPARTAMENTO.includes(departamento)) return falla('Elige tu departamento')
   if (contrasena.length < 8) return falla('La contraseña debe tener al menos 8 caracteres')
   if (contrasena !== String(formData.get('confirmar') ?? '')) return falla('Las contraseñas no coinciden')
   if (formData.get('acepto') !== 'on') return falla('Acepta los términos para continuar')
@@ -83,6 +87,8 @@ export async function registrarEmbajador(token: string, _previo: EstadoRegistro,
       asesor_contacto_id: superiorId,
       tipo_embajador: e.tipo_embajador,
       enlace_registro_id: e.id,
+      departamento,
+      municipio: municipio || null,
     },
     { onConflict: 'correo' },
   )

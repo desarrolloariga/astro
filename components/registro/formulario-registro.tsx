@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { OPCIONES_DEPARTAMENTO } from '@/lib/departamentos'
 import { registrarEmbajador, type EstadoRegistro } from '@/app/(publico)/registro/[token]/acciones'
 
 const campo =
@@ -30,6 +31,19 @@ export function FormularioRegistro({ token, supervisorId = null }: { token: stri
         WhatsApp
         <input name="telefono" type="tel" required autoComplete="tel" inputMode="tel" defaultValue={v?.telefono} placeholder="5555 5555" className={campo} />
       </label>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-1.5 text-sm font-bold">
+          Departamento
+          <select key={v?.departamento} name="departamento" required defaultValue={v?.departamento ?? ''} className={`${campo} cursor-pointer`}>
+            <option value="" disabled>¿Dónde vives?</option>
+            {OPCIONES_DEPARTAMENTO.map((d) => <option key={d}>{d}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-bold">
+          <span>Municipio <span className="font-normal">(opcional)</span></span>
+          <input name="municipio" autoComplete="address-level2" maxLength={80} defaultValue={v?.municipio} className={campo} />
+        </label>
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm font-bold">
           Contraseña

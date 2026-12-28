@@ -111,6 +111,9 @@ export async function crearPieza(formData: FormData) {
     proveedor_id: aNumero(formData.get('proveedor_id')),
     referencia_proveedor: campoOpcional(formData, 'referencia_proveedor') ?? null,
     punto_reorden: aNumero(formData.get('punto_reorden')),
+    en_catalogo: formData.get('en_catalogo') === 'on',
+    // Fuera de joyería la casilla no aplica: se deja en «sí» por si cambia de categoría.
+    en_proyectos: formData.has('en_proyectos_aplica') ? formData.get('en_proyectos') === 'on' : true,
   }
 
   let pieza: { id: number } | null = null
@@ -202,6 +205,22 @@ export async function crearPieza(formData: FormData) {
       publicar ? `Artículo ${codigo} publicado al CEDI` : `Artículo ${codigo} guardado como borrador`,
     )}`,
   )
+}
+
+/** Marca en qué catálogo se muestran los artículos; una casilla sin valor no cambia. Devuelve el error, si hubo. */
+export async function guardarVisibilidad(ids: number[], cambio: { catalogo?: boolean; proyectos?: boolean }): Promise<string | null> {
+  const usuario = await obtenerUsuarioActual()
+  if (usuario.rol !== 'produccion' && usuario.rol !== 'admin') return 'No tienes permiso para este cambio'
+  const { error } = await (await createClient()).rpc('fn_producto_visibilidad', {
+    p_ids: ids.map(Number).slice(0, 500),
+    p_catalogo: cambio.catalogo ?? null,
+    p_proyectos: cambio.proyectos ?? null,
+  })
+  if (error) return error.message
+  revalidatePath('/produccion')
+  revalidatePath('/existencias', 'layout')
+  revalidatePath('/catalogo', 'layout')
+  return null
 }
 
 export async function eliminarPiezaBorrador(formData: FormData) {
