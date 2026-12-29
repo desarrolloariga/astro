@@ -67,7 +67,10 @@ export default async function LoginPage({
       </div>
 
       {/* Deja lista la animación de ingreso mientras la persona escribe. */}
-      <video src="/astro/ingreso.mp4" preload="auto" muted playsInline hidden />
+      <video preload="auto" muted playsInline hidden>
+        <source src="/astro/cargando.mp4" type="video/mp4" media="(min-width: 768px)" />
+        <source src="/astro/ingreso.mp4" type="video/mp4" />
+      </video>
 
       <div className="mt-5 border-t border-border pt-5">
         <Link
