@@ -194,3 +194,13 @@ export const enlaceWhatsapp = (telefono: string | null, texto: string) => {
   const n = (telefono ?? '').replace(/\D/g, '')
   return `https://wa.me/${n.length === 8 ? '502' + n : n}?text=${encodeURIComponent(texto)}`
 }
+
+/** Proyecto elegido por quien tiene acceso a varios. El servidor siempre comprueba que sea suyo. */
+export const COOKIE_PROYECTO = 'astro_proyecto'
+
+/** Opciones de un desplegable de proyectos; los nombres repetidos llevan su número para distinguirlos. */
+export function opcionesProyecto(proyectos: { id: number; nombre: string }[]) {
+  return proyectos
+    .map(({ id, nombre }) => ({ id, nombre: proyectos.some((o) => o.id !== id && o.nombre === nombre) ? `${nombre} (n.º ${id})` : nombre }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}

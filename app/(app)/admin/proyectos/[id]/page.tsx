@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { Store } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
@@ -6,6 +5,7 @@ import { tienePermiso } from '@/lib/permisos'
 import { clasesCampo } from '@/lib/contabilidad-general'
 import { quetzales } from '@/lib/proyecto'
 import { BotonConfirmar } from '@/components/app/boton-confirmar'
+import { ClaveTemporal } from '@/components/proyecto/clave-temporal'
 import { Encabezado, EnlaceVolver, Mensajes } from '@/components/contabilidad/comunes'
 import { actualizarProyecto, agregarCuenta, cambiarCuenta, liquidarProyecto } from '../acciones'
 
@@ -27,7 +27,6 @@ export default async function ProyectoPage({ params, searchParams }: { params: P
     supabase.from('usuarios').select('id, nombre, roles!inner ( nombre )').eq('activo', true).in('roles.nombre', ['admin', 'coordinador', 'supervisor', 'asesor']).order('nombre'),
   ])
   if (!p) notFound()
-  const clave = JSON.parse((await cookies()).get('proyecto_clave')?.value ?? 'null') as { correo: string; contrasena: string } | null
   const ventas = (data ?? []) as unknown as Venta[]
   const pendientes = ventas.filter((v) => v.venta.estado === 'registrada')
   const otras = ventas.filter((v) => v.venta.estado !== 'registrada')
@@ -35,12 +34,7 @@ export default async function ProyectoPage({ params, searchParams }: { params: P
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 md:px-6">
       <Encabezado icono={Store} titulo={p.nombre} descripcion="Datos, cuentas de acceso y cobro de las ventas del proyecto."><EnlaceVolver href="/admin/proyectos">← Proyectos</EnlaceVolver></Encabezado>
       <Mensajes ok={sp.ok} error={sp.error} />
-      {clave && (
-        <p className="rounded-lg border border-primary bg-accent px-4 py-3 text-sm">
-          Contraseña temporal de <b>{clave.correo}</b>: <code className="select-all rounded bg-card px-2 py-0.5 text-base font-bold">{clave.contrasena}</code>
-          <span className="block text-xs text-muted-foreground">Cópiala ahora: se muestra solo durante 2 minutos. Entra en «Iniciar desde un proyecto».</span>
-        </p>
-      )}
+      <ClaveTemporal />
 
       <form action={actualizarProyecto} className={`${caja} sm:grid sm:grid-cols-3`}>
         <input type="hidden" name="id" value={id} />
@@ -53,13 +47,14 @@ export default async function ProyectoPage({ params, searchParams }: { params: P
 
       <section className={caja}>
         <h2 className="font-bold">Cuentas de acceso</h2>
+        <p className="text-xs text-muted-foreground">Un mismo correo puede entrar a varios proyectos con una sola contraseña. Desactivarlo aquí no le quita los demás.</p>
         <ul className="divide-y divide-border text-sm">
           {(cuentas ?? []).map((u) => (
             <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className={u.activo ? '' : 'opacity-60'}><b>{u.nombre}</b> · {u.correo} <span className="text-muted-foreground">· {u.rol}{u.activo ? '' : ' · desactivada'}</span></span>
               <form action={cambiarCuenta} className="flex gap-3 text-xs font-semibold">
                 <input type="hidden" name="id" value={id} /><input type="hidden" name="usuario" value={u.id} />
-                <BotonConfirmar name="accion" value="contrasena" mensaje={`¿Generar una contraseña nueva para ${u.correo}? La actual dejará de funcionar.`} className="hover:underline">Nueva contraseña</BotonConfirmar>
+                <BotonConfirmar name="accion" value="contrasena" mensaje={`¿Generar una contraseña nueva para ${u.correo}? La actual dejará de funcionar en todos sus proyectos.`} className="hover:underline">Nueva contraseña</BotonConfirmar>
                 <button name="accion" value="estado" className="text-muted-foreground hover:underline">{u.activo ? 'Desactivar' : 'Activar'}</button>
               </form>
             </li>

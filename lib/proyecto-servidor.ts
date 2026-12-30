@@ -1,10 +1,11 @@
 import 'server-only'
 import { cache } from 'react'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
-  COLORES_CATALOGO, COLORES_INTERFAZ, leerColores, leerMarcaAgua, type EntregaCliente, type Logo, type Pieza, type Proyecto,
+  COLORES_CATALOGO, COLORES_INTERFAZ, COOKIE_PROYECTO, leerColores, leerMarcaAgua, type EntregaCliente, type Logo, type Pieza, type Proyecto,
 } from '@/lib/proyecto'
 
 /**
@@ -33,24 +34,35 @@ export function leerProyecto(f: Fila): Proyecto {
 }
 export const COLUMNAS_PROYECTO = '*, logos:proyecto_logos!proyecto_logos_proyecto_id_fkey ( id, nombre, url )'
 
-/** Sesión de proyecto, o null si quien navega no es una cuenta de proyecto activa. */
-export const obtenerSesionProyecto = cache(async (): Promise<SesionProyecto | null> => {
+/** Proyectos activos a los que puede entrar quien navega: un mismo correo puede tener varios. */
+export const accesosProyecto = cache(async (): Promise<SesionProyecto[]> => {
   const { data } = await (await createClient()).auth.getClaims()
   const uid = data?.claims?.sub
-  if (!uid) return null
-  const { data: u } = await createAdminClient()
+  if (!uid) return []
+  const { data: filas, error } = await createAdminClient()
     .from('proyecto_usuarios')
     .select(`id, nombre, correo, rol, proyecto:proyectos!inner ( ${COLUMNAS_PROYECTO} )`)
     .eq('auth_uid', uid).eq('activo', true).eq('proyecto.activo', true)
-    .maybeSingle()
-  if (!u) return null
-  const { proyecto, ...usuario } = u as unknown as SesionProyecto['usuario'] & { proyecto: Fila }
-  return { usuario, proyecto: leerProyecto(proyecto) }
+    .order('proyecto_id')
+  if (error) throw new Error(error.message)
+  return (filas as unknown as (SesionProyecto['usuario'] & { proyecto: Fila })[])
+    .map(({ proyecto, ...usuario }) => ({ usuario, proyecto: leerProyecto(proyecto) }))
+})
+
+/**
+ * Proyecto en el que se está trabajando, o null si no hay acceso o falta elegir.
+ * Si el elegido ya no es suyo no se pasa a otro en silencio: se vuelve a preguntar.
+ */
+export const obtenerSesionProyecto = cache(async (): Promise<SesionProyecto | null> => {
+  const accesos = await accesosProyecto()
+  const elegido = (await cookies()).get(COOKIE_PROYECTO)?.value
+  if (elegido) return accesos.find((a) => String(a.proyecto.id) === elegido) ?? null
+  return accesos.length === 1 ? accesos[0] : null
 })
 
 export async function exigirProyecto() {
   const s = await obtenerSesionProyecto()
-  if (!s) redirect('/proyecto/login')
+  if (!s) redirect((await accesosProyecto()).length ? '/proyecto/elegir' : '/proyecto/login')
   return s
 }
 

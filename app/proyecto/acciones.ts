@@ -3,11 +3,12 @@
 import { randomBytes } from 'node:crypto'
 import sharp from 'sharp'
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { cargarPiezas, exigirAdminProyecto, exigirProyecto, obtenerSesionProyecto } from '@/lib/proyecto-servidor'
-import { CAMPOS_CATALOGO, CAMPOS_INTERFAZ, esHex, leerMarcaAgua } from '@/lib/proyecto'
+import { accesosProyecto, cargarPiezas, exigirAdminProyecto, exigirProyecto } from '@/lib/proyecto-servidor'
+import { CAMPOS_CATALOGO, CAMPOS_INTERFAZ, COOKIE_PROYECTO, esHex, leerMarcaAgua } from '@/lib/proyecto'
 import { obtenerUrlBase } from '@/lib/url-publica'
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? '').trim()
@@ -19,18 +20,32 @@ function volver(ruta: string, clave: 'ok' | 'error', mensaje: string): never {
 const refrescar = () => revalidatePath('/proyecto', 'layout')
 
 /* ---------- Sesión ---------- */
+const olvidarProyecto = async () => (await cookies()).delete({ name: COOKIE_PROYECTO, path: '/proyecto' })
+
 export async function iniciarSesionProyecto(formData: FormData) {
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email: txt(formData, 'correo'), password: String(formData.get('contrasena') ?? '') })
   if (error) volver('/proyecto/login', 'error', 'Correo o contraseña incorrectos')
-  if (!(await obtenerSesionProyecto())) {
+  await olvidarProyecto()
+  if (!(await accesosProyecto()).length) {
     await supabase.auth.signOut()
     volver('/proyecto/login', 'error', 'Esa cuenta no pertenece a un proyecto activo')
   }
   redirect('/proyecto')
 }
 
+/** Abre uno de los proyectos de la cuenta (al entrar o desde el menú). */
+export async function elegirProyecto(formData: FormData) {
+  const id = Number(txt(formData, 'proyecto'))
+  if (!(await accesosProyecto()).some((a) => a.proyecto.id === id)) volver('/proyecto/elegir', 'error', 'Elige uno de tus proyectos')
+  // Legible en el navegador a propósito: así cada pestaña nota si se cambió de proyecto en otra.
+  ;(await cookies()).set(COOKIE_PROYECTO, String(id), { path: '/proyecto', sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 24 * 30 })
+  refrescar()
+  redirect('/proyecto')
+}
+
 export async function cerrarSesionProyecto() {
+  await olvidarProyecto()
   await (await createClient()).auth.signOut()
   redirect('/proyecto/login')
 }
