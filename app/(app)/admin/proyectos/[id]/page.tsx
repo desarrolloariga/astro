@@ -47,7 +47,7 @@ export default async function ProyectoPage({ params, searchParams }: { params: P
 
       <section className={caja}>
         <h2 className="font-bold">Cuentas de acceso</h2>
-        <p className="text-xs text-muted-foreground">Un mismo correo puede entrar a varios proyectos con una sola contraseña. Desactivarlo aquí no le quita los demás.</p>
+        <p className="text-xs text-muted-foreground">Puedes usar el mismo correo en varios proyectos: entra con una sola contraseña y elige el proyecto al iniciar sesión.</p>
         <ul className="divide-y divide-border text-sm">
           {(cuentas ?? []).map((u) => (
             <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2">

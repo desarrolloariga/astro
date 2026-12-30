@@ -48,12 +48,12 @@ const avisoAcceso = (correo: string, nueva: boolean) =>
   nueva ? 'Cuenta creada' : `${correo} ya tenía cuenta: entra con su contraseña de siempre y elige el proyecto`
 
 /**
- * Da acceso a uno o varios proyectos. Si el correo ya tiene cuenta (de otro
+ * Da acceso a un proyecto. Si el correo ya tiene cuenta (de otro
  * proyecto o de ASTRO) usa esa misma, sin tocar su contraseña; si no, la crea.
  * app «proyecto»: el alta automática de usuarios de ASTRO la ignora.
  * Devuelve si la cuenta es nueva.
  */
-async function darAcceso(proyectos: number[], { nombre, correo, rol }: Cuenta, ruta: string): Promise<boolean> {
+async function darAcceso(proyectoId: number, { nombre, correo, rol }: Cuenta, ruta: string): Promise<boolean> {
   const admin = createAdminClient()
   const [{ data: previa }, { data: deAstro }] = await Promise.all([
     admin.from('proyecto_usuarios').select('auth_uid').eq('correo', correo).limit(1).maybeSingle(),
@@ -69,9 +69,9 @@ async function darAcceso(proyectos: number[], { nombre, correo, rol }: Cuenta, r
     }
     uid = data.user.id
   }
-  // Donde ya tenía acceso, lo deja activo y con el tipo elegido.
+  // Si ya tenía acceso, lo deja activo y con el tipo elegido.
   const { error } = await admin.from('proyecto_usuarios')
-    .upsert(proyectos.map((proyecto_id) => ({ proyecto_id, auth_uid: uid, nombre, correo, rol, activo: true })), { onConflict: 'proyecto_id,auth_uid' })
+    .upsert({ proyecto_id: proyectoId, auth_uid: uid, nombre, correo, rol, activo: true }, { onConflict: 'proyecto_id,auth_uid' })
   if (error) {
     if (nueva) await admin.auth.admin.deleteUser(uid)
     volver(ruta, 'error', /ON CONFLICT|_auth_uid_key|_usuarios_correo_key/i.test(error.message) ? 'Falta correr la migración 048 en Supabase' : error.message)
@@ -88,7 +88,7 @@ export async function crearProyecto(formData: FormData) {
   if (error) return volver(R, 'error', error.message)
   const ruta = `${R}/${data.id}`
   revalidatePath(R)
-  const nueva = await darAcceso([data.id], cuenta, ruta)
+  const nueva = await darAcceso(data.id, cuenta, ruta)
   volver(ruta, 'ok', `Proyecto creado. ${avisoAcceso(cuenta.correo, nueva)}`)
 }
 
@@ -108,20 +108,9 @@ export async function agregarCuenta(formData: FormData) {
   const id = Number(txt(formData, 'id'))
   const ruta = `${R}/${id}`
   const cuenta = datosCuenta(formData, ruta)
-  const nueva = await darAcceso([id], cuenta, ruta)
+  const nueva = await darAcceso(id, cuenta, ruta)
   revalidatePath(ruta)
   volver(ruta, 'ok', avisoAcceso(cuenta.correo, nueva))
-}
-
-/** Un solo correo para varios proyectos. */
-export async function darAccesoVarios(formData: FormData) {
-  await exigir()
-  const proyectos = [...new Set(formData.getAll('proyectos').map(Number).filter((n) => Number.isInteger(n) && n > 0))]
-  if (!proyectos.length) volver(R, 'error', 'Marca al menos un proyecto')
-  const cuenta = datosCuenta(formData, R)
-  const nueva = await darAcceso(proyectos, cuenta, R)
-  revalidatePath(R, 'layout')
-  volver(R, 'ok', avisoAcceso(cuenta.correo, nueva))
 }
 
 export async function cambiarCuenta(formData: FormData) {

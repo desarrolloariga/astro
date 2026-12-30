@@ -8,7 +8,7 @@ import { opcionesProyecto, quetzales } from '@/lib/proyecto'
 import { obtenerUsuarioActual } from '@/lib/usuario'
 import { Encabezado, Mensajes } from '@/components/contabilidad/comunes'
 import { ClaveTemporal } from '@/components/proyecto/clave-temporal'
-import { crearProyecto, darAccesoVarios } from './acciones'
+import { crearProyecto } from './acciones'
 
 export const metadata = { title: 'Proyectos externos — ASTRO' }
 
@@ -47,26 +47,10 @@ export default async function ProyectosPage({ searchParams }: { searchParams: Pr
           </label>
           <label className={etiqueta}>Descuento sobre el precio de ARIGA (%)<input name="descuento" type="number" min={0} max={99.99} step="0.01" defaultValue={0} className={clasesCampo} /></label>
           <label className={etiqueta}>Nombre de su administrador<input name="usuario_nombre" defaultValue={habitual?.nombre} required maxLength={120} className={clasesCampo} /></label>
-          <label className={etiqueta}>Correo para entrar<input name="usuario_correo" type="email" list="cuentas-proyecto" defaultValue={habitual?.correo} required className={clasesCampo} /><span className="font-normal text-muted-foreground">Puede ser el mismo de otros proyectos.</span></label>
+          <label className={etiqueta}>Correo para entrar<input name="usuario_correo" type="email" list="cuentas-proyecto" defaultValue={habitual?.correo} required className={clasesCampo} /><span className="font-normal text-muted-foreground">Puede ser el mismo de otros proyectos: al iniciar sesión se elige a cuál entrar.</span></label>
           <button className="self-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Crear proyecto y cuenta</button>
         </form>
       </details>
-      {proyectos.length > 0 && (
-        <details className="rounded-xl border border-border bg-card">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Un solo correo para varios proyectos</summary>
-          <form action={darAccesoVarios} className="grid gap-3 border-t border-border p-4 sm:grid-cols-3">
-            <p className="text-sm text-muted-foreground sm:col-span-3">La persona entra con un correo y una contraseña, y elige el proyecto. Si el correo ya tiene cuenta, conserva su contraseña.</p>
-            <label className={etiqueta}>Correo<input name="usuario_correo" type="email" list="cuentas-proyecto" required className={clasesCampo} /></label>
-            <label className={etiqueta}>Nombre<input name="usuario_nombre" required maxLength={120} className={clasesCampo} /></label>
-            <label className={etiqueta}>Acceso<select name="usuario_rol" className={clasesCampo}><option value="administrador">Administrador</option><option value="vendedor">Vendedor (sin marca ni precios)</option></select></label>
-            <fieldset className="grid gap-2 text-sm sm:col-span-3 sm:grid-cols-3">
-              <legend className="mb-2 text-xs font-semibold">Proyectos</legend>
-              {opciones.map((o) => <label key={o.id} className="flex items-center gap-2"><input type="checkbox" name="proyectos" value={o.id} defaultChecked /> {o.nombre}</label>)}
-            </fieldset>
-            <button className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:justify-self-start">Dar acceso</button>
-          </form>
-        </details>
-      )}
       {proyectos.length > 0 && (
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {proyectos.map((p) => (
